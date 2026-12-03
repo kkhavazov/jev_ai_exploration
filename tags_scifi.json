@@ -1,0 +1,401 @@
+[
+  {
+    "id": "df5e719ba8c84a8f9b37c016e2d49065",
+    "enabled": true,
+    "name": "Artificial Intelligence",
+    "description": "Science fiction featuring artificial minds, sentient software, or machine intelligence as a significant part of the story. Includes questions of consciousness, autonomy, and relationships between humans and AI.",
+    "threshold": null
+  },
+  {
+    "id": "a0196cf2d5b74938b73f84e1206dc9ab",
+    "enabled": true,
+    "name": "Hard Science Fiction",
+    "description": "Science fiction that emphasizes scientific accuracy, technical detail, and plausible extrapolation from established science. Scientific constraints and problem-solving play a central role.",
+    "threshold": null
+  },
+  {
+    "id": "b283d0e7f9164c55a8e20193bd647acf",
+    "enabled": true,
+    "name": "Soft Science Fiction",
+    "description": "Science fiction whose plot relies on technology or scientific mechanisms that the book leaves unexplained, hand-waves, or treats as possible despite established scientific constraints. Apply when the review explicitly describes this treatment or gives a concrete example of it. Social themes, character relationships, or philosophical questions alone do not qualify. A review omitting technical explanations is not evidence that the book omits them.",
+    "threshold": null
+  },
+  {
+    "id": "c74e18a390624fdbb513ed0a86729fc4",
+    "enabled": true,
+    "name": "Time Travel",
+    "description": "Science fiction in which travel into the past or future, time loops, or deliberate changes to a timeline are central to the plot. Excludes stories that merely take place in the future.",
+    "threshold": null
+  },
+  {
+    "id": "e9120ab64c834f75a260d3e897b1fc54",
+    "enabled": true,
+    "name": "First Contact",
+    "description": "Science fiction centered on an initial encounter or the establishment of communication between humanity and extraterrestrial intelligence. Includes the cultural, scientific, and political consequences of that encounter.",
+    "threshold": null
+  },
+  {
+    "id": "f36b5901d8a24e7c903fa164bc825de9",
+    "enabled": true,
+    "name": "Space Opera",
+    "description": "Science fiction featuring large-scale adventure, conflict, or political drama across multiple worlds or star systems. Often includes interstellar civilizations, sweeping stakes, and an ensemble of characters.",
+    "threshold": null
+  },
+  {
+    "id": "18d2f6c4a9754be0831da729e6fc50b3",
+    "enabled": true,
+    "name": "Space Exploration",
+    "description": "Science fiction focused on journeys into space, scientific expeditions, or the discovery of unfamiliar planets and astronomical phenomena. Exploration must be significant, rather than space serving only as a backdrop.",
+    "threshold": null
+  },
+  {
+    "id": "29a7c013e6b84d95af204c78d1b369e5",
+    "enabled": true,
+    "name": "Alien Civilizations",
+    "description": "Science fiction that substantially explores extraterrestrial societies, cultures, biology, languages, or perspectives. Applies to established contact as well as newly encountered civilizations.",
+    "threshold": null
+  },
+  {
+    "id": "3b85e296f0144ca7b6d3098e52ac71f4",
+    "enabled": true,
+    "name": "Alien Invasion",
+    "description": "Science fiction centered on extraterrestrial attempts to conquer, occupy, infiltrate, or destroy Earth or human settlements. Includes resistance to invasion and life under alien occupation.",
+    "threshold": null
+  },
+  {
+    "id": "4c9017ab2e654fd8a137b60de9248cf5",
+    "enabled": true,
+    "name": "Military Science Fiction",
+    "description": "Science fiction focused on armed forces, military operations, strategy, or soldiers' experiences in speculative settings. Warfare and military institutions are central rather than incidental background.",
+    "threshold": null
+  },
+  {
+    "id": "5d62a038b1944e7f93c6f02a8b75ed41",
+    "enabled": true,
+    "name": "Cyberpunk",
+    "description": "Science fiction combining advanced computing, cybernetic technology, or pervasive networks with inequality, corporate power, and social marginalization. Often follows outsiders navigating technologically saturated societies.",
+    "threshold": null
+  },
+  {
+    "id": "6e43b127c08549daaf328d91e760bc54",
+    "enabled": true,
+    "name": "Biopunk",
+    "description": "Science fiction exploring societies shaped by biotechnology, biological experimentation, and the control or commercialization of living organisms. Often emphasizes exploitation, inequality, or resistance involving engineered biology.",
+    "threshold": null
+  },
+  {
+    "id": "7f24c816d9534ab0b672e39a1058fd46",
+    "enabled": true,
+    "name": "Dystopia",
+    "description": "Science fiction set in an oppressive or deeply dysfunctional society where systems of control, surveillance, inequality, or restricted freedom are central to the story.",
+    "threshold": null
+  },
+  {
+    "id": "80b5d937e1624cf9a483f06b2d79ae51",
+    "enabled": true,
+    "name": "Post-Apocalyptic",
+    "description": "Science fiction set after a catastrophe has destroyed or radically disrupted civilization. Focuses on survival, adaptation, rebuilding, or the societies that emerge after the collapse.",
+    "threshold": null
+  },
+  {
+    "id": "91c6e048f2734da8b594a17c3e80bf62",
+    "enabled": true,
+    "name": "Climate Fiction",
+    "description": "Science fiction in which climate change or large-scale environmental disruption significantly shapes the setting and plot. Includes adaptation, displacement, ecological recovery, and attempts to avert environmental catastrophe.",
+    "threshold": null
+  },
+  {
+    "id": "a2d7f15903844eb9a6c5b28d4f91ce73",
+    "enabled": true,
+    "name": "Solarpunk",
+    "description": "Science fiction imagining ecologically sustainable futures through renewable technology, community cooperation, and social change. Building or maintaining a more equitable relationship between people and the environment is a central concern.",
+    "threshold": null
+  },
+  {
+    "id": "b3e8026a14954fca97d6c39e50a2df84",
+    "enabled": true,
+    "name": "Parallel Universes",
+    "description": "Science fiction involving alternate realities, branching timelines, or travel and communication between different universes. The existence or interaction of these realities is significant to the story.",
+    "threshold": null
+  },
+  {
+    "id": "c4f9137b25a640dba8e7d40f61b3e095",
+    "enabled": true,
+    "name": "Virtual Reality",
+    "description": "Science fiction in which immersive digital environments, simulated worlds, or uncertainty about simulated reality are central. Includes characters living, working, or becoming trapped within constructed realities.",
+    "threshold": null
+  },
+  {
+    "id": "d50a248c36b741ecb9f8e51072c4f1a6",
+    "enabled": true,
+    "name": "Robots and Androids",
+    "description": "Science fiction featuring embodied machines, humanoid robots, or synthetic workers as important characters or subjects. Explores their roles, treatment, capabilities, or relationships with humans, whether or not they are sentient.",
+    "threshold": null
+  },
+  {
+    "id": "e61b359d47c842fda0b9f62183d502b7",
+    "enabled": true,
+    "name": "Transhumanism",
+    "description": "Science fiction exploring the technological transformation of human abilities, bodies, minds, or lifespans. Includes cybernetic enhancement, mind uploading, and the implications of becoming posthuman.",
+    "threshold": null
+  },
+  {
+    "id": "f72c46ae58d9430eb1ca073294e613c8",
+    "enabled": true,
+    "name": "Genetic Engineering",
+    "description": "Science fiction in which deliberate alteration of DNA, engineered organisms, cloning, or inherited biological modifications significantly affect the story. Includes the ethical and social consequences of manipulating life.",
+    "threshold": null
+  },
+  {
+    "id": "083d57bf69ea441fa2db1843a5f724d9",
+    "enabled": true,
+    "name": "Space Colonization",
+    "description": "Science fiction focused on establishing, sustaining, or developing human settlements beyond Earth. Includes the practical challenges and social consequences of life on other planets, moons, or space habitats.",
+    "threshold": null
+  },
+  {
+    "id": "194e68c07afb4520b3ec2954b60835ea",
+    "enabled": true,
+    "name": "Terraforming",
+    "description": "Science fiction centered on altering a planet or moon's atmosphere, climate, or ecology to support a desired form of life. Includes engineering challenges and conflicts over the transformation of existing environments.",
+    "threshold": null
+  },
+  {
+    "id": "2a5f79d18b0c4631a4fd3a65c71946fb",
+    "enabled": true,
+    "name": "Generation Ships",
+    "description": "Science fiction featuring spacecraft whose journeys last for multiple human generations. Explores life aboard these vessels, inherited missions, closed societies, and the challenges of reaching a distant destination.",
+    "threshold": null
+  },
+  {
+    "id": "3b608ae29c1d4742b50e4b76d82a570c",
+    "enabled": true,
+    "name": "Science Fiction Horror",
+    "description": "Science fiction that uses speculative science, technology, extraterrestrial life, or space environments to create sustained fear and dread. Horror is a central part of the reading experience rather than occasional danger or suspense.",
+    "threshold": null
+  },
+  {
+    "id": "479c1dc063e14cec918393122f21fcb5",
+    "enabled": true,
+    "name": "Alternate History",
+    "description": "Science fiction exploring a world where historical events diverged from recorded history. The divergence and its consequences significantly shape the story; a future setting alone does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "9278a1b5261443fa912627f23e1345ab",
+    "enabled": true,
+    "name": "Time Loops",
+    "description": "Science fiction in which a period of time repeatedly resets or recurs within the story world. The repetition and its consequences are central; excludes repetition used only as a narrative device.",
+    "threshold": null
+  },
+  {
+    "id": "207056a33e2f4429a7cf228ebc6d6e48",
+    "enabled": true,
+    "name": "Multiverse",
+    "description": "Science fiction in which multiple distinct universes or alternate realities coexist and significantly shape the story. Includes travel or interaction across realities; excludes multiple planets in a single universe.",
+    "threshold": null
+  },
+  {
+    "id": "a9bc1dce672c4ff1b96b925ec71dcb2f",
+    "enabled": true,
+    "name": "Simulated Reality",
+    "description": "Science fiction centered on a world experienced as reality that is artificially simulated, or on substantial uncertainty about whether reality is simulated. Excludes ordinary virtual environments without questions about the nature of reality.",
+    "threshold": null
+  },
+  {
+    "id": "23f792ff92d24e1fb7f29cb1ffd5e1e7",
+    "enabled": true,
+    "name": "Precognition \u0026 Determinism",
+    "description": "Science fiction exploring knowledge of future events, predestination, or whether choices can change an apparently fixed future. These questions materially affect the story; excludes routine forecasting.",
+    "threshold": null
+  },
+  {
+    "id": "5a87277007ae497382589ed106013600",
+    "enabled": true,
+    "name": "Portal Fiction",
+    "description": "Science fiction in which gateways connect otherwise separated worlds, dimensions, or realities, and crossing them is significant to the story. Excludes ordinary travel without a portal mechanism.",
+    "threshold": null
+  },
+  {
+    "id": "a5b73368039b4db6aa2ff0021b6ed4e7",
+    "enabled": true,
+    "name": "Utopia",
+    "description": "Science fiction substantially depicting or examining a society presented as ideal or markedly improved in social organization and quality of life. Includes tensions in maintaining such a society; an optimistic tone alone does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "c3cd0b075b4e41f38fe8631f1c5e4a1f",
+    "enabled": true,
+    "name": "Corporate Dystopia / Megacorporations",
+    "description": "Science fiction in which powerful corporations exercise pervasive control over society, government, labor, or essential resources. Corporate dominance and its consequences are central; excludes incidental corporate employers or antagonists.",
+    "threshold": null
+  },
+  {
+    "id": "da610ca3f8e74705a4af1e76d1a7ba0c",
+    "enabled": true,
+    "name": "Surveillance State",
+    "description": "Science fiction centered on systematic monitoring of populations by governing authorities or comparable institutions as a means of social control. Excludes isolated spying that does not shape the wider society.",
+    "threshold": null
+  },
+  {
+    "id": "e88cf0757a2845dd85c1ec187718c74e",
+    "enabled": true,
+    "name": "Post-Scarcity Society",
+    "description": "Science fiction exploring societies where technology or social organization makes basic goods and resources broadly abundant. Consequences for work, distribution, status, or power are significant; wealth enjoyed only by a small elite does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "33675c8d084e4dbda049500bbad76f15",
+    "enabled": true,
+    "name": "Cyberpunk Noir / Tech Noir",
+    "description": "Science fiction combining speculative technology with noir elements such as crime investigation, moral ambiguity, corruption, and fatalism. These elements shape the story; advanced technology or a dark atmosphere alone does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "e569f222312744cd9f32019f1824d298",
+    "enabled": true,
+    "name": "Eco-Thriller",
+    "description": "Science fiction using ecological threats, environmental crimes, or ecosystem disruption to drive a suspenseful plot. Environmental danger and thriller-style investigation, pursuit, or prevention are central.",
+    "threshold": null
+  },
+  {
+    "id": "aa612f97384143a4a4df88a5d5dabcac",
+    "enabled": true,
+    "name": "Pandemic / Plague",
+    "description": "Science fiction in which widespread infectious disease or its containment, consequences, or aftermath significantly drives the story. Includes natural and engineered outbreaks; excludes isolated illness.",
+    "threshold": null
+  },
+  {
+    "id": "f5890db814354cdfbdcdc7715caf9666",
+    "enabled": true,
+    "name": "Overpopulation",
+    "description": "Science fiction exploring population pressure and its consequences for resources, housing, governance, or quality of life. Excess population relative to available capacity must be significant; crowded settings alone do not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "f4447e4e6588417b964d5056d1cb4f83",
+    "enabled": true,
+    "name": "Religion \u0026 Mythology in Sci-Fi",
+    "description": "Science fiction substantially exploring religious beliefs, institutions, rituals, or mythology in a speculative setting. Includes encounters between faith and science or technology; incidental religious references and mythological names alone do not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "344bcde49b224d419c0a1cc44e3ced72",
+    "enabled": true,
+    "name": "Linguistics \u0026 Alien Languages",
+    "description": "Science fiction in which language structure, translation, linguistic cognition, or communication with alien speakers significantly shapes the story. Excludes decorative alien vocabulary and effortless background translation.",
+    "threshold": null
+  },
+  {
+    "id": "63a8d4e210c8422d95b5b3862724d63b",
+    "enabled": true,
+    "name": "Cosmic Horror",
+    "description": "Science fiction creating sustained dread through incomprehensible entities, an indifferent cosmos, or discoveries that undermine humanity\u0027s understanding and significance. Excludes ordinary alien threats without this cosmic perspective.",
+    "threshold": null
+  },
+  {
+    "id": "ae0c8820fa704f4481ff3b64e8106ebf",
+    "enabled": true,
+    "name": "Near-Future Spaceflight",
+    "description": "Science fiction focused on space missions using technology recognizably close to present-day capabilities or plausible near-term developments. Practical spaceflight challenges matter; excludes distant-future interstellar travel as the defining premise.",
+    "threshold": null
+  },
+  {
+    "id": "f601b4b2828f4ff991a37d0ff29cd046",
+    "enabled": true,
+    "name": "Cybernetics \u0026 Cyborgs",
+    "description": "Science fiction in which integrating biological bodies with mechanical or electronic systems significantly affects characters or society. Includes consequential prosthetics, implants, and neural interfaces; excludes fully mechanical robots and incidental medical devices.",
+    "threshold": null
+  },
+  {
+    "id": "a04c23dd011c436b90c4de3c339e2bdd",
+    "enabled": true,
+    "name": "Mind Uploading",
+    "description": "Science fiction exploring the transfer, copying, or emulation of a biological mind in a digital or other artificial substrate. The process or its consequences matter; excludes ordinary AI and virtual reality without a transferred or copied mind.",
+    "threshold": null
+  },
+  {
+    "id": "afe72bdcbef54661993ad10f24d00770",
+    "enabled": true,
+    "name": "Cloning",
+    "description": "Science fiction in which creating or encountering genetically copied organisms significantly shapes the story. Includes questions of identity, reproduction, and exploitation; excludes digital mind copies and genetic modification without cloning.",
+    "threshold": null
+  },
+  {
+    "id": "ed2a78970cc3457a9393c4249a89727c",
+    "enabled": true,
+    "name": "Uplifted Animals",
+    "description": "Science fiction featuring nonhuman animals whose intelligence or communication has been deliberately enhanced to humanlike or greater levels. Their experiences or societal roles are significant; excludes naturally intelligent aliens and ordinary trained animals.",
+    "threshold": null
+  },
+  {
+    "id": "59a0cf807f1f462c9ae77df526501c28",
+    "enabled": true,
+    "name": "Superhumans \u0026 Mutants",
+    "description": "Science fiction featuring humans with extraordinary abilities arising from mutation, experimentation, evolution, or other speculative biological or technological causes. These abilities significantly shape the story; exceptional training or skill alone does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "158ddecedbed4e2381454f5085ab40b1",
+    "enabled": true,
+    "name": "Nanotechnology",
+    "description": "Science fiction in which engineered devices or processes operating at molecular or nanoscale significantly affect the story. Includes nanomachines, molecular manufacturing, and self-replicating systems; incidental mentions of tiny technology do not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "502e3c83ae4c4dfe941990e44d43aa99",
+    "enabled": true,
+    "name": "Singularity",
+    "description": "Science fiction exploring a technological transition in which rapidly advancing intelligence or self-improving systems radically transform civilization beyond ordinary human prediction or control. Advanced AI alone does not qualify without this transition or its consequences.",
+    "threshold": null
+  },
+  {
+    "id": "ff0d4a971e6f44d6a31e137875b799ea",
+    "enabled": true,
+    "name": "Mecha \u0026 Giant Robots",
+    "description": "Science fiction featuring large piloted mechanical suits or giant robots as central vehicles, weapons, or characters. Their use or societal impact must be significant; excludes ordinary-sized robots and small powered armor without a giant-machine focus.",
+    "threshold": null
+  },
+  {
+    "id": "5463c9a5b90040ef85c1a73200f7f911",
+    "enabled": true,
+    "name": "Hive Minds",
+    "description": "Science fiction substantially exploring collective consciousness in which multiple individuals or entities share thoughts, awareness, or coordinated identity. Excludes ordinary teamwork, communication networks, and societies that merely enforce conformity.",
+    "threshold": null
+  },
+  {
+    "id": "9982d392b5ca45be80221ffd67543bfc",
+    "enabled": true,
+    "name": "Post-Humanism",
+    "description": "Science fiction exploring beings or societies that have moved beyond conventional human identity, embodiment, or values. Their perspectives and relationship to humanity are central; isolated enhancements without examining posthuman existence do not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "eb41019f3b074775a06797be049cf7eb",
+    "enabled": true,
+    "name": "Memory Manipulation",
+    "description": "Science fiction in which memories are deliberately erased, altered, implanted, extracted, or traded through speculative means. Effects on identity or events are significant; excludes ordinary forgetting, flashbacks, and deception without memory alteration.",
+    "threshold": null
+  },
+  {
+    "id": "9e71f1aebc7d4f1d9a97789d54206363",
+    "enabled": true,
+    "name": "Mundane Science Fiction",
+    "description": "Science fiction grounded in plausible science and constrained technologies, generally focused on Earth or the nearby solar system and recognizable human problems. Excludes stories dependent on faster-than-light travel or time travel; an everyday tone alone does not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "28793f3bd1a447668be56a4d81b74bc4",
+    "enabled": true,
+    "name": "Social Science Fiction",
+    "description": "Science fiction using speculative conditions to examine social structures, cultural practices, economics, politics, or collective behavior. These systems and their consequences are central; individual relationships alone do not qualify.",
+    "threshold": null
+  },
+  {
+    "id": "323c738690914369b2e7541cd7217732",
+    "enabled": true,
+    "name": "Urban scifi",
+    "description": "Science fiction in which city life, urban infrastructure, or the organization of a speculative metropolis significantly shapes the story. Includes technological changes to urban communities and spaces; a city serving only as a generic backdrop does not qualify.",
+    "threshold": null
+  }
+]

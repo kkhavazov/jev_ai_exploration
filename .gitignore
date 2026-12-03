@@ -2,3 +2,4 @@
 .venv/
 .uv-cache/
 __pycache__/
+data/
