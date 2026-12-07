@@ -1,5 +1,42 @@
 # Benchmark protocol
 
+## Existing Jev application benchmark
+
+- Run `python benchmark_jev_ai.py` to reuse `analyze_tags`, `analyze_sentiment`,
+  and `analyze_pacing`. Tags use the configured application taxonomy in
+  `tags_scifi.json`, including its genre/subgenre labels; do not substitute the
+  starter taxonomy. Sentiment and pacing reuse the existing starter definitions.
+- Default input is `data/verified_work_reviews`, default split is `dev`, and the
+  default pilot is a seeded random sample of 50 reviews. `--limit 0` selects the
+  entire requested split. Validate the existing edition/work/split manifest,
+  exclude invalid/conflicting IDs, deduplicate normalized text globally before
+  sampling, and never reassign work splits. Empty requested splits fail clearly.
+- `--dry-run` saves the selection and input audit without inference. Actual runs
+  make one separate call per task per review, sequentially, with no SDK retries
+  and no warmup. The requested model defaults to the application's `jev-latest`;
+  record both this identifier and the model returned by the service. Source
+  hashes identify the classifier prompts, runner, taxonomy, and input snapshot.
+- This runner measures the existing application's configured thresholds, using
+  its strict `score > threshold` rule and default 0.50. It does not tune thresholds
+  or claim that they were development-optimized. This application measurement is
+  distinct from the scored prompting comparison and its inclusive rule below.
+- Supply human references only through `--labels`, as separate JSONL objects
+  with `review_id` and optional `tags`, `sentiment`, and `pacing`. Tag labels must
+  use enabled application IDs. Invalid or duplicate references fail validation;
+  partial reference coverage is reported. Without references, quality is null.
+  Do not use star ratings or synthetic starter tags as application ground truth.
+- Save one JSON report, atomically checkpointed after every review, with raw
+  scores, predictions, failures, usage, latency, metadata, input audit, sample
+  manifest and summaries. Existing output paths are refused. Per-task latency
+  includes the classifier and network call; review latency covers the three
+  tasks, excluding checkpoint writes. p95 uses nearest rank. Total runtime also
+  includes client setup and per-review persistence. Missing costs remain null.
+- Human-label metrics use the labeled portion of the selected split and report
+  its size and coverage. Macro-F1 averages all configured labels with undefined
+  values set to zero. Failed/invalid predictions yield no predicted labels for
+  end-to-end F1 and count as incorrect for accuracy. Development/training runs
+  are explicitly marked as such, never presented as held-out results.
+
 ## Data and annotation
 
 - Start with 30–50 reviews in one language for the pilot. Manually label against the taxonomy and note short supporting excerpts. Have a second reader independently label a subset if available. Resolve disagreements and document rule changes.

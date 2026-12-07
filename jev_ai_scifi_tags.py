@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 
@@ -13,12 +14,18 @@ PROBABILITY_THRESHOLD = 0.50
 
 def find_matching_tags(review, tags, client):
     """Return enabled tag names with match probabilities above their thresholds."""
+    matches, _ = analyze_tags(review, tags, client)
+    return matches
+
+
+def analyze_tags(review, tags, client):
+    """Return matching tag names and validated raw scores keyed by tag ID."""
     if not review.strip():
         raise ValueError("The review file is empty.")
 
     enabled_tags = [tag for tag in tags if tag["enabled"]]
     if not enabled_tags:
-        return []
+        return [], {}
 
     thresholds = {}
     questions = {}
@@ -50,12 +57,23 @@ def find_matching_tags(review, tags, client):
     missing = [tag["name"] for tag in enabled_tags if tag["id"] not in answers]
     if missing:
         raise ValueError(f"The API returned no tag classification for: {', '.join(missing)}")
+    if set(answers) != set(questions):
+        raise ValueError("The API returned unexpected tag IDs.")
+    scores = {tag_id: answer.noul for tag_id, answer in answers.items()}
+    if any(
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or not 0 <= value <= 1
+        for value in scores.values()
+    ):
+        raise ValueError("The API returned invalid tag scores.")
 
     return [
         tag["name"]
         for tag in enabled_tags
-        if answers[tag["id"]].noul > thresholds[tag["id"]]
-    ]
+        if scores[tag["id"]] > thresholds[tag["id"]]
+    ], scores
 
 
 def main():
