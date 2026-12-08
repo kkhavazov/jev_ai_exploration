@@ -1,7 +1,7 @@
 """Benchmark the existing Jev classifiers; see Agent/benchmark.md for the protocol."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 from datetime import datetime, timezone
 import hashlib
@@ -29,7 +29,26 @@ def file_metadata(path):
     }
 
 
-def load_reviews(directory, split, limit, seed):
+def sample_reviews(eligible, seed, *, limit=None, reviews_per_book=None):
+    """Sample by work, with stable independent randomness for each book."""
+    if reviews_per_book is not None:
+        if reviews_per_book <= 0 or limit is not None:
+            raise ValueError("reviews_per_book must be positive and cannot be combined with limit.")
+        by_work = defaultdict(list)
+        for row in eligible:
+            by_work[row["work_id"]].append(row)
+        selected = []
+        for work_id in sorted(by_work):
+            rows = sorted(by_work[work_id], key=lambda row: row["review_id"])
+            selected.extend(random.Random(f"{seed}:{work_id}").sample(rows, min(reviews_per_book, len(rows))))
+        return selected
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be nonnegative.")
+    rows = sorted(eligible, key=lambda row: row["review_id"])
+    return random.Random(seed).sample(rows, min(limit, len(rows))) if limit else rows
+
+
+def load_reviews(directory, split, limit, seed, reviews_per_book=None):
     """Validate the existing work manifest and deduplicate before sampling."""
     manifest = {}
     work_splits = {}
@@ -95,9 +114,16 @@ def load_reviews(directory, split, limit, seed):
     eligible = sorted((row for row in reviews if row["split"] == split), key=lambda row: row["review_id"])
     if not eligible:
         raise ValueError(f"No eligible reviews in split {split!r}; available: {counts}. Splits are not reassigned.")
-    selected = random.Random(seed).sample(eligible, min(limit, len(eligible))) if limit else eligible
+    selected = sample_reviews(eligible, seed, limit=limit, reviews_per_book=reviews_per_book)
+    eligible_counts = Counter(row["work_id"] for row in eligible)
+    selected_counts = Counter(row["work_id"] for row in selected)
     return selected, audit, {"rows_read": rows_read, "deduplicated_by_split": counts,
                              "eligible": len(eligible), "selected": len(selected),
+                             "sampling_unit": "work_id" if reviews_per_book is not None else "review",
+                             "reviews_per_book": reviews_per_book,
+                             "per_work": {work: {"split": assigned, "included_split": assigned == split,
+                                                 "eligible": eligible_counts[work], "selected": selected_counts[work]}
+                                          for work, assigned in sorted(work_splits.items())},
                              "excluded_review_ids": sorted(conflicts)}
 
 
@@ -268,15 +294,22 @@ def main():
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/verified_work_reviews")
     parser.add_argument("--output", type=Path, help="New JSON file; existing files are never overwritten.")
     parser.add_argument("--split", choices=("train", "dev", "test"), default="dev")
-    parser.add_argument("--limit", type=int, default=50, help="Review sample size; 0 selects the whole split.")
+    sampling = parser.add_mutually_exclusive_group()
+    sampling.add_argument("--reviews-per-book", type=int,
+                          help="Maximum reviews per work in the selected split (default: 10).")
+    sampling.add_argument("--limit", type=int, help="Use a total sample size instead; 0 selects the whole split.")
     parser.add_argument("--seed", type=int, default=42, help="Sampling seed; does not change work splits.")
     parser.add_argument("--model", default="jev-latest", help="Exact Jev model identifier to request.")
     parser.add_argument("--labels", type=Path, help="Separate JSONL human references, keyed by review_id.")
     parser.add_argument("--timeout", type=float, default=60, help="SDK HTTP timeout in seconds.")
     parser.add_argument("--dry-run", action="store_true", help="Validate inputs and save a plan without API calls.")
     args = parser.parse_args()
-    if args.limit < 0 or not math.isfinite(args.timeout) or args.timeout <= 0 or not args.model.strip():
-        parser.error("limit must be nonnegative, timeout positive and finite, and model nonempty")
+    if args.limit is None and args.reviews_per_book is None:
+        args.reviews_per_book = 10
+    if ((args.limit is not None and args.limit < 0)
+            or (args.reviews_per_book is not None and args.reviews_per_book <= 0)
+            or not math.isfinite(args.timeout) or args.timeout <= 0 or not args.model.strip()):
+        parser.error("limit must be nonnegative, reviews-per-book and timeout positive, timeout finite, and model nonempty")
 
     # Import the existing implementations, keeping their prompts and definitions.
     from dotenv import load_dotenv
@@ -288,7 +321,7 @@ def main():
     tags_path = ROOT / "tags_scifi.json"
     tags = read_json(tags_path)
     validate_taxonomy(tags)
-    reviews, audit, selection = load_reviews(args.data_dir, args.split, args.limit, args.seed)
+    reviews, audit, selection = load_reviews(args.data_dir, args.split, args.limit, args.seed, args.reviews_per_book)
     vocabularies = {"tags": [tag["id"] for tag in tags if tag["enabled"]],
                     "sentiment": list(SENTIMENTS), "pacing": list(PACING)}
     labels = load_labels(args.labels, set(vocabularies["tags"]), SENTIMENTS, PACING)
@@ -311,6 +344,7 @@ def main():
         "evaluation_scope": "held_out_test" if args.split == "test" else "development_or_training_only",
         "quality_note": "Quality requires separate human labels; ratings are not reference labels.",
         "settings": {"split": args.split, "sample_seed": args.seed, "limit": args.limit,
+                     "reviews_per_book": args.reviews_per_book,
                      "concurrency": 1, "sdk_max_retries": 0, "http_timeout_seconds": args.timeout,
                      "task_order": list(TASKS), "calls_per_review": 3,
                      "timing": "perf_counter; sequential, no warmup; review latency excludes checkpoint writes; p95 nearest rank"},
@@ -334,6 +368,9 @@ def main():
     with output.open("x", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2, allow_nan=False)
     print(f"Selected {len(reviews)} {args.split} reviews; output: {output}", flush=True)
+    for work_id, counts in selection["per_work"].items():
+        if counts["included_split"]:
+            print(f"  Work {work_id}: {counts['selected']} selected / {counts['eligible']} eligible", flush=True)
     if args.dry_run:
         return
     classifiers = {"tags": analyze_tags, "sentiment": analyze_sentiment, "pacing": analyze_pacing}

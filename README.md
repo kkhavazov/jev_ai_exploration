@@ -1,5 +1,33 @@
 # jev_ai_exploration
 
+The active review archive is `data/goodreads_reviews_dedup.json` (approximately
+16.70 GB, JSON Lines). After changing the archive, rebuild the joined review
+collection before benchmarking:
+
+1. In `explore.ipynb`, run the configuration cell under **Collect English reviews
+   by work across editions**. It reuses `data/verified_editions_v2.csv` for the
+   existing 16 works and sets `COLLECTION_DIR` to
+   `data/verified_work_reviews_dedup`.
+2. Run the next collection cell, then the cell under **Work-grouped benchmark
+   splits**. Collection scans the full replacement archive. Check the resulting
+   `work_counts.csv` and split counts; availability is not known until it finishes.
+   Catalogue exploration and edition extraction need no rerun for the same works.
+3. Run the benchmark with the new collection, once for each nonempty split:
+
+```powershell
+python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split train --reviews-per-book 10
+python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split dev --reviews-per-book 10
+python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split test --reviews-per-book 10
+```
+
+Then rerun `results_analysis.ipynb`, selecting only the new reports in `RUN_FILES`
+if its automatic selection includes an older run. Refresh the Streamlit app and
+select a new benchmark file to annotate it. Existing human labels remain in the
+old reports and are not automatically transferred to new samples. Previous run
+metadata and backups retain the archive path actually used; changing them would
+misrepresent the provenance of those results. Existing collection directories
+must not be reused for a different source archive.
+
 Benchmark the existing Jev tag, sentiment, and pacing classifiers:
 
 ```powershell
@@ -8,8 +36,8 @@ python benchmark_jev_ai.py --dry-run
 python benchmark_jev_ai.py
 ```
 
-Set `JEV_AI_KEY` in `.env` before a live run. The default selects 50 reviews
-reproducibly (seed 42) from the `dev` split in `data/verified_work_reviews` and
+Set `JEV_AI_KEY` in `.env` before a live run. The default selects up to 10 reviews
+per book reproducibly (seed 42) from the `dev` split in `data/verified_work_reviews` and
 requests `jev-latest`, as the existing scripts do. Each review uses three
 sequential calls, with SDK retries disabled. The exact requested model and the
 model returned by the API are recorded; pass `--model` to choose another exact
@@ -17,12 +45,23 @@ Jev identifier. The current collection contains 1,243 development reviews of
 one work, with no held-out test reviews or human reference labels.
 
 ```powershell
+# Up to 10 reviews per book (also the default):
+python benchmark_jev_ai.py --reviews-per-book 10
+
 # All eligible development reviews, saved to a new JSON file:
 python benchmark_jev_ai.py --limit 0 --output data/jev_benchmarks/full.json
 
 # Score a held-out split when reviews and human labels are available:
 python benchmark_jev_ai.py --split test --limit 0 --labels data/human_labels.jsonl
 ```
+
+Books are grouped by `work_id`, so editions of the same book share the cap.
+Books with fewer than 10 eligible reviews contribute all available reviews.
+Sampling stays within `--split` (default `dev`); it never reassigns works or fills
+shortfalls from other splits. JSON selection metadata includes per-work eligible
+and selected counts, including works with zero reviews. Use `--data-dir` for an
+expanded collection. `--limit N` selects a total sample instead of a per-book
+sample and cannot be combined with `--reviews-per-book`.
 
 Results default to a timestamped `.json` file in `data/jev_benchmarks`. A dry
 run saves input validation and the selected review IDs without calling Jev.
@@ -51,3 +90,57 @@ counts accompany these metrics.
 
 Detailed benchmark rules and this runner's workflow are in
 [Agent/benchmark.md](Agent/benchmark.md).
+
+Open [results_analysis.ipynb](results_analysis.ipynb) and run all cells to explore
+saved benchmark reports. Install `requirements-benchmark.txt` in the notebook's
+Python environment for pandas and plotting support. The notebook selects the
+latest completed report per split; set `RUN_FILES` to inspect specific reports.
+It shows per-book predictions, tag/sentiment/pacing charts, coverage and failures,
+runtime, token usage, available costs, and saved human-reference metrics. Use
+`BOOK_FILTER` and `REVIEW_ID` to inspect full review text and raw scores. No API
+calls are made. Dry runs are excluded from analysis, incompatible reports are
+rejected, and unknown prices and accuracy remain unavailable.
+
+Run the local Streamlit app to label reviews and compare methods:
+
+```powershell
+python -m pip install -r requirements-app.txt
+python -m streamlit run review_app.py --server.address 127.0.0.1
+```
+
+In this workspace, the ready environment is `.venv-notebook`: use
+`.\.venv-notebook\Scripts\python.exe -m streamlit run review_app.py --server.address 127.0.0.1`.
+Choose a completed/failed/interrupted benchmark in the sidebar, then find a
+review by ID or choose one from the list. ID lookup also searches other finished
+benchmark files and opens the matching file. This app evaluates reviews already
+included in a benchmark; it does not extend the benchmark sample.
+
+Save your tags, sentiment, and pacing as human references. Predictions start
+hidden and are never prefilled as human labels. The app uses the taxonomy saved
+in the benchmark, records reviewer/notes/history and whether predictions were
+revealed in this session, and refreshes the original run's quality metrics for
+the analysis notebook. Labels can also be downloaded as JSONL for `--labels`.
+
+**Saves update the selected benchmark JSON.** Original predictions and timing
+remain intact. `human_evaluations` stores label revisions;
+`additional_evaluations` stores extra method attempts; `method_comparison`
+stores metrics on common labeled review IDs. The initial summary is retained in
+`summary_before_human_evaluation`. Each write keeps the previous file under
+`data/jev_benchmarks/.history/<report-name>/`, checks for concurrent edits, and
+replaces the JSON atomically. Use **Reload file** if another session changed it.
+
+**Run Jev and save attempt** makes three API calls using `JEV_AI_KEY` in `.env`,
+the exact model ID entered, the existing classifier functions, and the saved
+taxonomy/thresholds. It records current prompt hashes, reported model versions,
+raw scores, failures, latency, and usage. Costs remain unknown. An attempt that
+cannot be saved stays in the session for download or saving after reloading;
+it does not require another API call.
+
+For future methods, import another schema-version 1 benchmark JSON through
+**Method comparison**. Labels and review text must match; imported human labels
+are ignored and repeated imports are deduplicated. Methods are identified by
+provider, requested/reported models, prompts, taxonomy/thresholds, and modes.
+Comparison uses the same labeled review IDs for every selected method and the
+first recorded attempt per method/review, including failures. It does not choose
+the best retry. Train/dev comparisons remain exploratory; final accuracy needs
+held-out human labels. Viewing predictions before annotation can bias labels.

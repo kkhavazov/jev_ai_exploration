@@ -7,8 +7,15 @@
   `tags_scifi.json`, including its genre/subgenre labels; do not substitute the
   starter taxonomy. Sentiment and pacing reuse the existing starter definitions.
 - Default input is `data/verified_work_reviews`, default split is `dev`, and the
-  default pilot is a seeded random sample of 50 reviews. `--limit 0` selects the
-  entire requested split. Validate the existing edition/work/split manifest,
+  default sample is up to 10 reviews per book (`work_id`, across editions).
+  `--reviews-per-book N` changes this cap. Sample each work independently using
+  the recorded seed and work ID, sorting review IDs first; adding another work
+  does not alter the sample for an unchanged work. Books with fewer eligible
+  reviews contribute all available reviews; zero-review works remain in the
+  JSON selection counts. Record eligible and selected counts per work and split.
+  `--limit N` instead selects a total sample; `--limit 0` selects the entire
+  requested split. These options are mutually exclusive. Sampling never pulls
+  reviews from another split to meet the cap. Validate the edition/work/split manifest,
   exclude invalid/conflicting IDs, deduplicate normalized text globally before
   sampling, and never reassign work splits. Empty requested splits fail clearly.
 - `--dry-run` saves the selection and input audit without inference. Actual runs
@@ -37,6 +44,52 @@
   end-to-end F1 and count as incorrect for accuracy. Development/training runs
   are explicitly marked as such, never presented as held-out results.
 
+## Explore saved application runs
+
+- `results_analysis.ipynb` reads benchmark JSON without inference. Default to
+  the latest completed run per split; allow explicit report filenames for
+  historical or partial runs. Keep dry, failed, and unreadable runs visible in
+  the inventory, and distinguish planned selection from recorded results.
+- Check dataset/manifest hashes, saved taxonomy, prompt hashes, provider, and
+  requested model before exploring multiple reports together. Use the saved
+  taxonomy and thresholds rather than current files. Keep run and work IDs in
+  aggregation keys, flag repeated reviews across runs, and reject work overlap
+  across splits. Friendly book titles are display labels verified against local
+  catalogue edition records; IDs remain the grouping keys.
+- Show prediction frequencies only over valid outputs, including valid empty
+  tag sets in denominators. Show failures and coverage separately. Display saved
+  quality metrics only when present; never interpret frequencies or raw scores
+  as accuracy. Preserve unavailable cost/usage as missing, and disclose partial
+  usage totals. Use nearest-rank p95 consistently with the runner.
+
+## Human review app
+
+- `review_app.py` is a local Streamlit interface over finished benchmark JSON.
+  Search existing benchmark reviews by ID; do not extend/reassign the sample.
+  Use the report's application tag IDs, definitions, and effective thresholds.
+  Human tags need explicit confirmation (including empty sets); require explicit
+  sentiment and pacing. Do not prefill human labels from model predictions.
+- Store current human labels in each result's `reference` and append revision
+  records to `human_evaluations`, including reviewer, timestamp, previous labels,
+  notes, and whether predictions were revealed in the app session. This exposure
+  flag does not certify blind annotation outside the app. Refresh quality metrics
+  while preserving original predictions, latency, and initial summary.
+- Store new runs/imports in `additional_evaluations` with provenance, prompt
+  hashes, exact requested and returned model IDs, scores, status, usage, latency,
+  and review-text hash. Reuse existing classifiers for Jev, with one call per
+  task, concurrency one, retries zero, and timeout 60 seconds. Never send human
+  references to the classifier. Keep API failures distinct from empty tag sets.
+- Compare methods using identical labeled review IDs per task and the first
+  recorded attempt per method/review, not a best retry. Include failed outputs
+  in end-to-end metrics and report coverage/support. Imports must match label
+  definitions, IDs, original review text, work, edition and split; ignore imported
+  human references. Keep different providers/models/prompts as distinct methods.
+- Writes update the selected JSON with a file lock, stale-version check, atomic
+  replacement, and an original-byte backup in `.history/<report-name>/`. A stale
+  form must reload instead of overwriting newer work. The app adds no inferred
+  price or predictions. Non-test splits and post-prediction human annotation
+  must not be presented as an unbiased held-out comparison.
+
 ## Data and annotation
 
 - Start with 30–50 reviews in one language for the pilot. Manually label against the taxonomy and note short supporting excerpts. Have a second reader independently label a subset if available. Resolve disagreements and document rule changes.
@@ -44,6 +97,13 @@
 - Keep human labels separate from model inputs. Pass the same review text to all methods. Reserve synthetic examples for smoke tests.
 
 ## Collect reviews from editions
+
+- The active notebook input is `data/goodreads_reviews_dedup.json`. Reuse the
+  selected edition mapping when only the review archive changes, but collect to
+  a new directory (`data/verified_work_reviews_dedup` for this migration). Rerun
+  collection and inspect actual availability before benchmarking the new data.
+  Preserve old run metadata, benchmarks, and backups with their original source
+  paths. Never relabel old results as having used the replacement archive.
 
 - `collect_reviews.py` accepts the selected `editions` DataFrame and streams the JSONL review archive. Do not substitute edition counts (including the previously discussed 28 and 67) or catalogue `ratings_count`/`text_reviews_count` for actual joined review availability. Report edition counts, matched archive rows, English review IDs, and deduplicated benchmark reviews separately by `work_id`, including works with zero matches. A full scan establishes availability only within the supplied archive.
 - Determine review language from review text, not the edition's `language_code`. The initial collection setting uses local `langdetect==1.0.9`, seed 42, minimum 20 alphabetic characters, and top-language score at least 0.9. These are explicit screening settings, not validated accuracy guarantees or calibrated probabilities. Inspect a sample manually; record changes. Low-confidence/short text, empty text, invalid text, and detector errors remain separate in the audit. No taxonomy labels are assigned during collection.

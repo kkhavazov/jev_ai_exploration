@@ -1,2 +1,3 @@
 pandas
+matplotlib
 langdetect==1.0.9
