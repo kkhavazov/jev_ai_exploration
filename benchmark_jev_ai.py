@@ -14,6 +14,8 @@ import random
 import statistics
 import time
 
+from sentiment_schema import is_scored_sentiment, validate_sentiment
+
 ROOT = Path(__file__).resolve().parent
 TASKS = ("tags", "sentiment", "pacing")
 
@@ -168,9 +170,10 @@ def load_labels(path, tag_ids, sentiments, pacing):
                 if (not isinstance(values, list) or not all(isinstance(v, str) for v in values)
                         or len(values) != len(set(values)) or not set(values) <= tag_ids):
                     raise ValueError(f"Invalid reference tags on line {line_number}; use enabled application tag IDs.")
-            for task, allowed in (("sentiment", sentiments), ("pacing", pacing)):
-                if task in row and (not isinstance(row[task], str) or row[task] not in allowed):
-                    raise ValueError(f"Invalid reference {task} on line {line_number}.")
+            if "sentiment" in row:
+                validate_sentiment(row["sentiment"], sentiments)
+            if "pacing" in row and (not isinstance(row["pacing"], str) or row["pacing"] not in pacing):
+                raise ValueError(f"Invalid reference pacing on line {line_number}.")
             labels[row["review_id"]] = {task: row[task] for task in TASKS if task in row}
     return labels
 
@@ -191,7 +194,7 @@ def run_task(task, text, client, tags, classifiers, model, invalid_errors):
     client.response = None
     result = {
         "provider": "Jev AI", "model_requested": model, "model_reported": None,
-        "mode": "independent_noul" if task == "tags" else "choice",
+        "mode": {"tags": "independent_noul", "sentiment": "ordinal_choice_and_noul", "pacing": "choice"}[task],
         "status": "failed", "prediction": None, "raw_scores": None,
         "latency_seconds": None, "retries": 0, "token_counts": None,
         "cost": None, "error": None,
@@ -239,6 +242,8 @@ def quality_metrics(results, labels, task, vocabulary):
     paired = [row for row in results if task in labels.get(row["review_id"], {})]
     if not paired:
         return None
+    if task == "sentiment" and is_scored_sentiment(vocabulary):
+        return sentiment_metrics(paired, labels, vocabulary)
     counts = {label: [0, 0, 0] for label in vocabulary}
     correct = valid = 0
     for row in paired:
@@ -264,6 +269,45 @@ def quality_metrics(results, labels, task, vocabulary):
         "exact_match_accuracy" if task == "tags" else "accuracy": correct / len(paired),
         "failure_policy": "Invalid/failed outputs contribute no predicted labels and count as incorrect in accuracy.",
     }
+
+
+def sentiment_metrics(paired, labels, definitions):
+    """Score ordinal polarity and mixedness separately; failures remain in denominators."""
+    component_metrics = {}
+    errors = []
+    joint_correct = 0
+    for row in paired:
+        expected = labels[row["review_id"]]["sentiment"]
+        validate_sentiment(expected, definitions)
+        output = row["sentiment"]
+        if output["status"] == "valid":
+            actual = output["prediction"]
+            validate_sentiment(actual, definitions)
+            errors.append(abs(actual["score"] - expected["score"]))
+            joint_correct += actual == expected
+    for component, values in (("score", list(definitions["scores"])), ("mixed", ["false", "true"])):
+        rows, references = [], {}
+        for row in paired:
+            rid, output = row["review_id"], row["sentiment"]
+            references[rid] = {"sentiment": str(labels[rid]["sentiment"][component]).lower()}
+            rows.append({"review_id": rid, "sentiment": {
+                "status": output["status"],
+                "prediction": str(output["prediction"][component]).lower() if output["status"] == "valid" else None,
+            }})
+        component_metrics[component] = quality_metrics(rows, references, "sentiment", values)
+    metrics = component_metrics["score"]
+    metrics.update(
+        score_accuracy=metrics["accuracy"],
+        accuracy=joint_correct / len(paired),
+        accuracy_definition="Both score and mixed flag must match the reference.",
+        classification_metrics_definition="Top-level precision, recall, F1 and per_label describe the five polarity scores.",
+        mixed_accuracy=component_metrics["mixed"]["accuracy"],
+        mixed_metrics=component_metrics["mixed"],
+        mean_absolute_error=statistics.mean(errors) if errors else None,
+        mae_count=len(errors),
+        mae_policy="Mean absolute score error on valid labeled outputs only (0 to 4); inspect coverage alongside MAE.",
+    )
+    return metrics
 
 
 def summarize(results, labels, vocabularies):
@@ -323,7 +367,7 @@ def main():
     validate_taxonomy(tags)
     reviews, audit, selection = load_reviews(args.data_dir, args.split, args.limit, args.seed, args.reviews_per_book)
     vocabularies = {"tags": [tag["id"] for tag in tags if tag["enabled"]],
-                    "sentiment": list(SENTIMENTS), "pacing": list(PACING)}
+                    "sentiment": SENTIMENTS, "pacing": list(PACING)}
     labels = load_labels(args.labels, set(vocabularies["tags"]), SENTIMENTS, PACING)
     if args.labels and not any(row["review_id"] in labels for row in reviews):
         raise ValueError("No supplied reference IDs match the selected sample.")
@@ -355,7 +399,7 @@ def main():
                      "threshold_selection": "Existing application configuration; no benchmark tuning performed.",
                      "sentiment": SENTIMENTS, "pacing": PACING},
         "prompt_versions": {name: file_metadata(ROOT / name) for name in
-                            ("jev_ai_scifi_tags.py", "sentiment.py", "pacing.py")},
+                            ("jev_ai_scifi_tags.py", "sentiment.py", "sentiment_schema.py", "pacing.py")},
         "runner_version": file_metadata(Path(__file__)),
         "dataset": {"reviews": file_metadata(args.data_dir / "english_reviews.jsonl"),
                     "manifest": file_metadata(args.data_dir / "editions_manifest.csv"),

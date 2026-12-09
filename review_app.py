@@ -7,6 +7,7 @@ import streamlit as st
 
 import review_evaluation as evaluation
 from benchmark_jev_ai import TASKS
+from sentiment_schema import is_scored_sentiment
 
 
 def load_workspace(path):
@@ -43,6 +44,9 @@ def render_predictions(report, review):
                         st.json(output["error"])
                     scores = output.get("raw_scores")
                     if scores:
+                        if task == "sentiment" and is_scored_sentiment(report["taxonomy"]["sentiment"]):
+                            st.caption(f"Mixed-sentiment probability: {scores['mixed']:.1%}")
+                            scores = scores["score"]
                         frame = pd.DataFrame([{"label": names.get(key, key), "score": value} for key, value in scores.items()])
                         st.dataframe(frame.sort_values("score", ascending=False), hide_index=True)
                     latency = output.get("latency_seconds")
@@ -66,7 +70,11 @@ def render_comparison(report):
                          "valid_coverage": metrics["coverage"] if metrics else None,
                          "micro_F1": metrics["micro"]["f1"] if metrics else None,
                          "macro_F1": metrics["macro_f1"] if metrics else None,
-                         "accuracy_or_exact_match": metrics.get("accuracy", metrics.get("exact_match_accuracy")) if metrics else None})
+                         "accuracy_or_exact_match": metrics.get("accuracy", metrics.get("exact_match_accuracy")) if metrics else None,
+                         "sentiment_score_accuracy": metrics.get("score_accuracy") if metrics else None,
+                         "mixed_flag_accuracy": metrics.get("mixed_accuracy") if metrics else None,
+                         "mean_absolute_score_error": metrics.get("mean_absolute_error") if metrics else None})
+    st.caption("For five-point sentiment, accuracy requires both score and mixed flag to match. F1 describes the five scores. Mean absolute score error uses valid outputs only; check coverage too.")
     if rows:
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     if not any(result["sample_size"] for result in comparison["tasks"].values()):
@@ -167,12 +175,28 @@ def main():
             names = {tag["id"]: tag["name"] for tag in report["taxonomy"]["definitions"] if tag["enabled"]}
             history = report.get("human_evaluations", {}).get(selected_id, [])
             last = history[-1] if history else {}
+            scored_sentiment = is_scored_sentiment(report["taxonomy"]["sentiment"])
+            if not scored_sentiment:
+                st.info("This report uses legacy sentiment labels. Run a new benchmark to use scores from -2 to +2 and the independent mixed flag.")
             with st.form(f"reference_{prefix}"):
                 reviewer = st.text_input("Your name or initials", value=st.session_state.get("reviewer_name", ""))
                 tags = st.multiselect("Supported tags", list(names), default=reference.get("tags", []), format_func=names.get)
                 tags_reviewed = st.checkbox("I have reviewed the tags (an empty selection means no supported tags)", value="tags" in reference)
                 choices = {}
-                for task in ("sentiment", "pacing"):
+                if scored_sentiment:
+                    saved_sentiment = reference.get("sentiment") or {}
+                    score_options = [None, -2, -1, 0, 1, 2]
+                    score_names = {None: "Not labeled yet", -2: "-2 Strongly negative", -1: "-1 Negative",
+                                   0: "0 Neutral / balanced / indeterminate", 1: "+1 Positive", 2: "+2 Strongly positive"}
+                    score = st.selectbox("Sentiment score", score_options,
+                                         index=score_options.index(saved_sentiment.get("score")), format_func=score_names.get)
+                    mixed_options = [None, False, True]
+                    mixed = st.selectbox("Mixed sentiment", mixed_options,
+                                         index=mixed_options.index(saved_sentiment.get("mixed")),
+                                         format_func=lambda value: "Not labeled yet" if value is None else ("Yes" if value else "No"),
+                                         help="Both substantive praise and criticism. This can be true at any score; zero alone does not mean mixed.")
+                    choices["sentiment"] = {"score": score, "mixed": mixed}
+                for task in (("pacing",) if scored_sentiment else ("sentiment", "pacing")):
                     options = ["Not labeled yet", *report["taxonomy"][task]]
                     choices[task] = st.selectbox(task.title(), options, index=options.index(reference[task]) if reference.get(task) in options else 0)
                 notes = st.text_area("Evidence excerpts / notes", value=last.get("notes", ""),

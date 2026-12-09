@@ -77,8 +77,26 @@ list of enabled **IDs from `tags_scifi.json`**, not tag names or starter-taxonom
 IDs. For example, the following illustrates the file format, not a real label:
 
 ```json
-{"review_id":"replace-with-real-id","tags":["df5e719ba8c84a8f9b37c016e2d49065"],"sentiment":"positive","pacing":"fast"}
+{"review_id":"replace-with-real-id","tags":["df5e719ba8c84a8f9b37c016e2d49065"],"sentiment":{"score":1,"mixed":false},"pacing":"fast"}
 ```
+
+Sentiment uses an integer score from **-2 (strongly negative)** to **+2 (strongly
+positive)** and an independent **mixed** flag for substantive praise and criticism.
+Zero may mean neutral or balanced; it does not automatically imply mixed sentiment.
+The flag can be true at any score. Both fields are required for sentiment references.
+Reports retain the five score probabilities and the independent mixed probability.
+
+Sentiment metrics include joint accuracy, score accuracy, mixed-flag accuracy,
+and mean absolute score error (0 to 4, valid labeled outputs only). Top-level
+sentiment F1 describes the five scores; binary flag metrics are saved separately.
+
+Existing reports keep their original categorical sentiment labels. To use the new
+scale, rerun the benchmark commands above with
+`--data-dir data/verified_work_reviews_dedup` to create new reports, select a new
+file in Streamlit, and annotate it with the score and flag. Old sentiment labels
+cannot be reused automatically. No review collection needs rerunning. When the
+notebook selects reports from different sentiment versions, set `RUN_FILES` to
+compatible new reports and rerun its cells.
 
 Without references, quality metrics are `null`; review ratings are never used
 as gold labels. The runner reports micro/per-label precision, recall and F1,
@@ -94,7 +112,9 @@ Detailed benchmark rules and this runner's workflow are in
 Open [results_analysis.ipynb](results_analysis.ipynb) and run all cells to explore
 saved benchmark reports. Install `requirements-benchmark.txt` in the notebook's
 Python environment for pandas and plotting support. The notebook selects the
-latest completed report per split; set `RUN_FILES` to inspect specific reports.
+latest compatible report per split for the newest completed run configuration;
+set `RUN_FILES` to inspect specific reports. Splits without a compatible run are
+not included until benchmarked.
 It shows per-book predictions, tag/sentiment/pacing charts, coverage and failures,
 runtime, token usage, available costs, and saved human-reference metrics. Use
 `BOOK_FILTER` and `REVIEW_ID` to inspect full review text and raw scores. No API

@@ -19,6 +19,29 @@ Assign a tag when the review provides evidence that the concept applies to the b
 
 Use `slow`, `moderate`, `fast`, `varies`, or `unmentioned`. Apply these to narrative pace as described by the reviewer. Use `varies` when the review describes materially different pacing across sections. Treat book length alone as insufficient evidence.
 
-## Sentiment
+## Sentiment (ordinal-mixed-v1)
 
-Use `positive`, `negative`, `mixed`, `neutral`, or `unclear`. Judge the reviewer's opinion of the book. Use `mixed` for substantive praise and criticism without a clear overall verdict. Use `neutral` for descriptive text without a detectable evaluative stance and `unclear` when the stance is ambiguous.
+Return `{"score": 1, "mixed": true}`: an integer score and a separate boolean flag.
+Judge the reviewer's opinion of this book, not the mood of the story or other books.
+
+| Score | Meaning |
+|---|---|
+| -2 | Strongly negative: emphatic, strongly unfavorable overall opinion |
+| -1 | Negative: unfavorable overall opinion without strong negative intensity |
+| 0 | No net positive or negative stance: neutral/descriptive, indeterminate, or balanced praise and criticism |
+| +1 | Positive: favorable overall opinion without strong positive intensity |
+| +2 | Strongly positive: emphatic, strongly favorable overall opinion |
+
+Set `mixed` to `true` when the reviewer expresses both substantive praise and
+substantive criticism, even when one dominates the overall verdict. Otherwise
+set it to `false`. A zero score alone does not imply mixed sentiment. Mixed
+sentiment can occur at any score; do not infer it from star ratings or uncertainty.
+For example, balanced praise and criticism can be `{"score": 0, "mixed": true}`,
+while descriptive text can be `{"score": 0, "mixed": false}`.
+
+`sentiment_schema.py` records these definitions and the inference rules. The
+classifier selects the most probable score (ties prefer closest to zero, then
+the lower signed score) and flags mixed sentiment only when its independent
+probability is strictly greater than 0.5. Historical categorical reports retain
+their original definitions and require fresh inference and human annotation to
+use this scale; do not automatically convert their labels.

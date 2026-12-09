@@ -5,7 +5,8 @@
 - Run `python benchmark_jev_ai.py` to reuse `analyze_tags`, `analyze_sentiment`,
   and `analyze_pacing`. Tags use the configured application taxonomy in
   `tags_scifi.json`, including its genre/subgenre labels; do not substitute the
-  starter taxonomy. Sentiment and pacing reuse the existing starter definitions.
+  starter taxonomy. Pacing reuses the starter definitions. Sentiment uses the versioned five-point
+  scale and independent mixed flag in `sentiment_schema.py`.
 - Default input is `data/verified_work_reviews`, default split is `dev`, and the
   default sample is up to 10 reviews per book (`work_id`, across editions).
   `--reviews-per-book N` changes this cap. Sample each work independently using
@@ -44,10 +45,36 @@
   end-to-end F1 and count as incorrect for accuracy. Development/training runs
   are explicitly marked as such, never presented as held-out results.
 
+## Five-point sentiment reports
+
+- Save sentiment predictions and references as `{"score": <integer -2 to 2>,
+  "mixed": <boolean>}`. Require both values; missing values, booleans as scores,
+  fractional scores, and non-boolean flags are invalid. Do not default missing
+  flags to false. Both decisions share one sentiment API call: a five-way Choice
+  and an independent Noul. Store raw scores as `{"score": {"-2": ..., "-1": ...,
+  "0": ..., "1": ..., "2": ...}, "mixed": <probability>}`.
+- Snapshot the complete `ordinal-mixed-v1` definition under `taxonomy.sentiment`,
+  including its fixed threshold and tie rule; hash `sentiment_schema.py` alongside
+  the classifier sources. Report schema version 1 supports both the legacy label
+  dictionary and this explicitly versioned sentiment definition.
+- Report joint accuracy (both score and flag correct), score accuracy and
+  five-class precision/recall/F1, plus mixed-flag accuracy and binary metrics.
+  Failures count as incorrect in both accuracies and supply no predicted labels.
+  Mean absolute score error (0 to 4) uses only valid labeled outputs; always report
+  its sample count and valid coverage. With no valid outputs, MAE is null.
+- Keep historical categorical predictions and human labels intact. The app and
+  notebook read each report's definitions. Run a new benchmark and relabel reviews
+  for the new scale; do not infer intensity or independent mixedness from old
+  categories. Imports/comparisons must not mix sentiment definition versions.
+- The human form requires separate explicit choices for score and mixedness;
+  neither zero nor false is preselected for an unlabeled review. Notebook charts
+  show score and mixed-flag distributions separately. Neither is an accuracy metric.
+
 ## Explore saved application runs
 
 - `results_analysis.ipynb` reads benchmark JSON without inference. Default to
-  the latest completed run per split; allow explicit report filenames for
+  the newest completed run configuration, then the latest compatible run per
+  available split; show older incompatible runs in the inventory. Allow explicit report filenames for
   historical or partial runs. Keep dry, failed, and unreadable runs visible in
   the inventory, and distinguish planned selection from recorded results.
 - Check dataset/manifest hashes, saved taxonomy, prompt hashes, provider, and

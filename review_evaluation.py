@@ -12,6 +12,8 @@ from uuid import uuid4
 
 from benchmark_jev_ai import ROOT, TASKS, RecordingClient, file_metadata, quality_metrics, run_task, validate_taxonomy
 
+from sentiment_schema import is_scored_sentiment, validate_sentiment
+
 RESULTS_DIR = ROOT / "data/jev_benchmarks"
 
 
@@ -25,7 +27,8 @@ def fingerprint(value):
 
 def vocabulary(report):
     return {"tags": [tag["id"] for tag in report["taxonomy"]["definitions"] if tag["enabled"]],
-            "sentiment": list(report["taxonomy"]["sentiment"]), "pacing": list(report["taxonomy"]["pacing"])}
+            "sentiment": (report["taxonomy"]["sentiment"] if is_scored_sentiment(report["taxonomy"]["sentiment"])
+                          else list(report["taxonomy"]["sentiment"])), "pacing": list(report["taxonomy"]["pacing"])}
 
 
 def validate_labels(report, labels):
@@ -36,9 +39,9 @@ def validate_labels(report, labels):
     if (not isinstance(values, list) or not all(isinstance(v, str) for v in values)
             or len(values) != len(set(values)) or not set(values) <= set(allowed["tags"])):
         raise ValueError("Tags must be unique enabled IDs from this report's taxonomy.")
-    for task in ("sentiment", "pacing"):
-        if not isinstance(labels[task], str) or labels[task] not in allowed[task]:
-            raise ValueError(f"Select a valid {task}.")
+    validate_sentiment(labels["sentiment"], report["taxonomy"]["sentiment"])
+    if not isinstance(labels["pacing"], str) or labels["pacing"] not in allowed["pacing"]:
+        raise ValueError("Select a valid pacing.")
 
 
 def validate_report(report):
@@ -70,6 +73,8 @@ def validate_report(report):
                 if (not isinstance(prediction, list) or not all(isinstance(v, str) for v in prediction)
                         or len(prediction) != len(set(prediction)) or not set(prediction) <= set(allowed[task])):
                     raise ValueError("Invalid tag prediction in the report.")
+            elif task == "sentiment":
+                validate_sentiment(prediction, report["taxonomy"]["sentiment"])
             elif not isinstance(prediction, str) or prediction not in allowed[task]:
                 raise ValueError(f"Invalid {task} prediction in the report.")
 
@@ -242,7 +247,7 @@ def run_jev(report, review_id, model):
     if row is None or not model.strip():
         raise ValueError("Choose a review and enter the exact Jev model ID.")
     if report["taxonomy"]["sentiment"] != SENTIMENTS or report["taxonomy"]["pacing"] != PACING:
-        raise ValueError("Saved label definitions differ from the current classifiers. Use a matching benchmark/code version.")
+        raise ValueError("Saved label definitions differ from the current classifiers. Start a new benchmark for the current five-point sentiment scale; existing results retain their original definitions.")
     load_dotenv(ROOT / ".env")
     api_key = os.getenv("JEV_AI_KEY")
     if not api_key:
@@ -256,7 +261,7 @@ def run_jev(report, review_id, model):
     current_report["model_requested"] = model.strip()
     current_report["provider"] = "Jev AI"
     current_report["prompt_versions"] = {name: file_metadata(ROOT / name) for name in
-                                          ("jev_ai_scifi_tags.py", "sentiment.py", "pacing.py")}
+                                          ("jev_ai_scifi_tags.py", "sentiment.py", "sentiment_schema.py", "pacing.py")}
     classifiers = {"tags": analyze_tags, "sentiment": analyze_sentiment, "pacing": analyze_pacing}
     attempt = {"attempt_id": uuid4().hex, "created_at": now(), "review_id": review_id,
                "text_sha256": hashlib.sha256(row["text"].encode()).hexdigest(),
