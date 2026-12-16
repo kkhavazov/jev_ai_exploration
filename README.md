@@ -141,6 +141,14 @@ in the benchmark, records reviewer/notes/history and whether predictions were
 revealed in this session, and refreshes the original run's quality metrics for
 the analysis notebook. Labels can also be downloaded as JSONL for `--labels`.
 
+The file picker shows each report's sentiment version. Select an
+`ordinal-mixed-v1` report to label **Sentiment score** (-2 to +2) and **Mixed
+sentiment** (Yes/No); both require an explicit choice. The label definitions
+explain each score. Revealed predictions show the score and mixed flag separately,
+and the sentiment comparison table shows joint accuracy, component metrics,
+and mean absolute score error with its sample count and coverage. Historical
+reports retain their categorical controls and cannot run the current classifier.
+
 **Saves update the selected benchmark JSON.** Original predictions and timing
 remain intact. `human_evaluations` stores label revisions;
 `additional_evaluations` stores extra method attempts; `method_comparison`

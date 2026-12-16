@@ -1,0 +1,47 @@
+To uncover compelling correlations between sci-fi literature and real-world historical, technological, and cultural shifts, organize your tags into thematic clusters that map directly to real-world eras.
+
+1. Technology & Digital Anxiety
+
+These tags track how society’s relationship with emerging tech shifts from utopian wonder to existential dread.
+• 
+Artificial Intelligence & Sentience: Track the shift from early "robot" tropes (1950s) to neural networks, alignment, and generative intelligence (2010s–2020s).
+• 
+Cyberpunk, Surveillance & Megacorporations: Compare spikes in the 1980s (Reaganomics, early computing) with the 2010s (big tech monopolies, data privacy).
+• 
+Virtual Reality & Simulation: Look for surges during the early internet boom (1990s) and the modern metaverse/social media era.
+• 
+Biotech, Genetics & Transhumanism: Correlate with milestones like the discovery of DNA (1953), Dolly the sheep (1996), and CRISPR (2012).
+
+2. Environment & Existential Threats
+
+This cluster mirrors humanity's shifting fears regarding global survival and resource scarcity.
+• 
+Nuclear War & Post-Apocalyptic: Expect massive spikes during the Cold War (1950s–1980s) followed by a sharp drop after 1991.
+• 
+Climate Change & Cli-Fi: Track the gradual replacement of nuclear anxiety with ecological collapse, rising sea levels, and solarpunk from the 2000s onward.
+• 
+Pandemics & Plagues: Examine baseline rates versus spikes around HIV/AIDS (1980s), SARS/bird flu (2000s), and COVID-19 (2020+).
+
+3. Geopolitics & Exploration
+
+Science fiction often reflects the prevailing political ambitions and anxieties of the era in which it is written.
+• 
+Space Opera & Colonization: Compare the optimistic Space Race era (1950s–1960s) with modern decolonial critiques of space expansion.
+• 
+Dystopia & Authoritarianism: Look for waves following WWII, the Cold War, and modern populist/surveillance state anxieties (e.g., the 2010s YA dystopia boom).
+• 
+First Contact & Alien Invasion: Analyze whether aliens are framed as Cold War-style existential enemies or complex diplomatic/communication puzzles (e.g., Arrival).
+
+4. Social & Cultural Identity
+
+Tracking social tags reveals how the genre's demographics and cultural priorities have evolved over time.
+• 
+Gender, Feminism & Queer Themes: Measure the impact of Second-Wave Feminism in the 1970s (e.g., Ursula K. Le Guin) and the surge in queer representation in the 2010s–2020s.
+• 
+Utopia vs. Grimdark / Hopepunk: Track the tonal pendulum swinging from Golden Age optimism to gritty nihilism, and back toward cozy/hopeful sci-fi in the late 2010s.
+
+Methodological Tips for Your Thesis
+
+• Normalize by publication volume: Sci-fi publishing has grown exponentially; measure tag percentage per year rather than raw counts so recent decades do not artificially dominate your graphs.
+• Account for "retroactive tagging": Because your data comes from modern user reviews, older books (like Neuromancer or 1984) will carry modern genre tags like "cyberpunk" or "dystopia" that did not exist when they were published.
+• Track tag co-occurrence: Analyzing pairs—such as how often AI co-occurs with dystopia versus utopia over time—will give you much richer thesis arguments than single-tag frequency alone.

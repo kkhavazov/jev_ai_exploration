@@ -92,7 +92,10 @@ def report_inventory():
         try:
             report, _ = read_report(path)
             available.append({"path": path, "split": report["settings"]["split"],
-                              "reviews": len(report["results"]), "status": report["status"]})
+                              "reviews": len(report["results"]), "status": report["status"],
+                              "sentiment_version": (report["taxonomy"]["sentiment"]["version"]
+                                                    if is_scored_sentiment(report["taxonomy"]["sentiment"])
+                                                    else "legacy categorical")})
         except (OSError, ValueError, KeyError, TypeError) as error:
             issues.append({"file": path.name, "reason": str(error)})
     return available, issues

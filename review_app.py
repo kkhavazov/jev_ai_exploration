@@ -10,6 +10,40 @@ from benchmark_jev_ai import TASKS
 from sentiment_schema import is_scored_sentiment
 
 
+def sentiment_score_label(definitions, score):
+    if score is None:
+        return "Not labeled yet"
+    name = definitions["scores"][str(score)].split(":", 1)[0]
+    return f"{score:+d} {name}" if score else f"0 {name}"
+
+
+def render_sentiment_definitions(definitions):
+    st.caption(f"Sentiment scale: {definitions['version']}")
+    st.write("Judge the reviewer's opinion of this book, including its overall polarity and intensity.")
+    st.dataframe(pd.DataFrame([
+        {"Score": f"{int(score):+d}" if int(score) else "0", "Meaning": meaning}
+        for score, meaning in sorted(definitions["scores"].items(), key=lambda item: int(item[0]))
+    ]), hide_index=True, width="stretch")
+    st.markdown("**Mixed sentiment is a separate decision at every score.**")
+    st.write(f"Yes: {definitions['mixed']['true']}")
+    st.write(f"No: {definitions['mixed']['false']}")
+
+
+def render_sentiment_form(definitions, saved):
+    score_options = [None, *sorted(int(score) for score in definitions["scores"])]
+    score = st.selectbox("Sentiment score", score_options,
+                         index=score_options.index(saved.get("score")),
+                         format_func=lambda value: sentiment_score_label(definitions, value),
+                         help="Overall opinion of this book, from -2 to +2. Zero can be descriptive, indeterminate, or balanced.")
+    mixed_options = [None, False, True]
+    mixed = st.selectbox("Mixed sentiment", mixed_options,
+                         index=mixed_options.index(saved.get("mixed")),
+                         format_func=lambda value: "Not labeled yet" if value is None else ("Yes" if value else "No"),
+                         help=definitions["mixed"]["true"])
+    st.caption("Choose both fields explicitly. A zero score does not imply mixed sentiment; praise and criticism can coexist at any score.")
+    return {"score": score, "mixed": mixed}
+
+
 def load_workspace(path):
     report, version = evaluation.read_report(path)
     st.session_state.workspace = {"path": str(path), "report": report, "version": version}
@@ -36,8 +70,12 @@ def render_predictions(report, review):
                     st.caption(output.get("status", "not_recorded"))
                     if output.get("status") == "valid":
                         prediction = output["prediction"]
-                        st.write(([names.get(tag, tag) for tag in prediction] or "No supported tags")
-                                 if task == "tags" else prediction)
+                        if task == "sentiment" and is_scored_sentiment(report["taxonomy"]["sentiment"]):
+                            st.write(sentiment_score_label(report["taxonomy"]["sentiment"], prediction["score"]))
+                            st.write(f"Mixed sentiment: {'Yes' if prediction['mixed'] else 'No'}")
+                        else:
+                            st.write(([names.get(tag, tag) for tag in prediction] or "No supported tags")
+                                     if task == "tags" else prediction)
                     else:
                         st.write("No valid prediction")
                     if output.get("error"):
@@ -46,9 +84,17 @@ def render_predictions(report, review):
                     if scores:
                         if task == "sentiment" and is_scored_sentiment(report["taxonomy"]["sentiment"]):
                             st.caption(f"Mixed-sentiment probability: {scores['mixed']:.1%}")
-                            scores = scores["score"]
-                        frame = pd.DataFrame([{"label": names.get(key, key), "score": value} for key, value in scores.items()])
-                        st.dataframe(frame.sort_values("score", ascending=False), hide_index=True)
+                            definitions = report["taxonomy"]["sentiment"]
+                            st.caption(f"Mixed decision: {definitions['mixed_selection_rule']} Threshold: {definitions['mixed_threshold']}. "
+                                       f"Score decision: {definitions['score_selection_rule']}")
+                            frame = pd.DataFrame([
+                                {"Sentiment score": sentiment_score_label(definitions, int(key)), "Probability": value}
+                                for key, value in sorted(scores["score"].items(), key=lambda item: int(item[0]))
+                            ])
+                            st.dataframe(frame, hide_index=True)
+                        else:
+                            frame = pd.DataFrame([{"label": names.get(key, key), "score": value} for key, value in scores.items()])
+                            st.dataframe(frame.sort_values("score", ascending=False), hide_index=True)
                     latency = output.get("latency_seconds")
                     if latency is not None:
                         st.caption(f"{latency:.3f} seconds · {output.get('model_reported') or 'model version unreported'}")
@@ -62,21 +108,38 @@ def render_comparison(report):
                             format_func=lambda key: grouped[key]["method"]["label"],
                             key=f"methods_{st.session_state.workspace['version']}")
     comparison = evaluation.compare_methods(report, chosen)
-    rows = []
+    rows, sentiment_rows = [], []
     for task, result in comparison["tasks"].items():
         for item in result["methods"]:
             metrics = item["metrics"]
+            if task == "sentiment" and is_scored_sentiment(report["taxonomy"]["sentiment"]):
+                mixed_metrics = metrics["mixed_metrics"] if metrics else {}
+                sentiment_rows.append({
+                    "method": item["method"]["label"], "shared_labeled_reviews": result["sample_size"],
+                    "valid_coverage": metrics["coverage"] if metrics else None,
+                    "joint_accuracy": metrics["accuracy"] if metrics else None,
+                    "score_accuracy": metrics["score_accuracy"] if metrics else None,
+                    "score_macro_F1": metrics["macro_f1"] if metrics else None,
+                    "mixed_flag_accuracy": metrics["mixed_accuracy"] if metrics else None,
+                    "mixed_true_precision": mixed_metrics["per_label"]["true"]["precision"] if metrics else None,
+                    "mixed_true_recall": mixed_metrics["per_label"]["true"]["recall"] if metrics else None,
+                    "mixed_true_F1": mixed_metrics["per_label"]["true"]["f1"] if metrics else None,
+                    "mean_absolute_score_error": metrics["mean_absolute_error"] if metrics else None,
+                    "score_error_sample_count": metrics["mae_count"] if metrics else None,
+                })
+                continue
             rows.append({"task": task, "method": item["method"]["label"], "shared_labeled_reviews": result["sample_size"],
                          "valid_coverage": metrics["coverage"] if metrics else None,
                          "micro_F1": metrics["micro"]["f1"] if metrics else None,
                          "macro_F1": metrics["macro_f1"] if metrics else None,
-                         "accuracy_or_exact_match": metrics.get("accuracy", metrics.get("exact_match_accuracy")) if metrics else None,
-                         "sentiment_score_accuracy": metrics.get("score_accuracy") if metrics else None,
-                         "mixed_flag_accuracy": metrics.get("mixed_accuracy") if metrics else None,
-                         "mean_absolute_score_error": metrics.get("mean_absolute_error") if metrics else None})
-    st.caption("For five-point sentiment, accuracy requires both score and mixed flag to match. F1 describes the five scores. Mean absolute score error uses valid outputs only; check coverage too.")
+                         "accuracy_or_exact_match": metrics.get("accuracy", metrics.get("exact_match_accuracy")) if metrics else None})
     if rows:
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    if sentiment_rows:
+        st.markdown("**Sentiment: score and mixed flag**")
+        st.caption("Joint accuracy requires both decisions to match. Score F1 covers all five scores; mixed precision, recall and F1 measure the Yes flag. "
+                   "Failures count as incorrect in accuracy. Mean absolute score error (0–4) uses only valid labeled outputs; its sample count and coverage are shown.")
+        st.dataframe(pd.DataFrame(sentiment_rows), hide_index=True, width="stretch")
     if not any(result["sample_size"] for result in comparison["tasks"].values()):
         st.info("Save human labels and collect predictions for the same reviews to calculate accuracy.")
     with st.expander("Per-label metrics and exact comparison review IDs"):
@@ -102,7 +165,7 @@ def main():
         st.header("Benchmark")
         entries = {str(item["path"]): item for item in available}
         path = st.selectbox("Results file", list(entries),
-                            format_func=lambda key: f"{entries[key]['path'].name} · {entries[key]['split']} · {entries[key]['reviews']} reviews",
+                            format_func=lambda key: f"{entries[key]['path'].name} · {entries[key]['split']} · {entries[key]['reviews']} reviews · {entries[key]['sentiment_version']}",
                             key="report_choice")
         st.caption("Labels and additional attempts are saved in this JSON file. Previous versions are backed up in .history.")
         reload_file = st.button("Reload file", help="Discard the open snapshot and load changes saved by another session.")
@@ -117,6 +180,13 @@ def main():
     except (OSError, ValueError, KeyError) as error:
         st.error(str(error))
         return
+    sentiment_definitions = report["taxonomy"]["sentiment"]
+    scored_sentiment = is_scored_sentiment(sentiment_definitions)
+    with st.sidebar:
+        if scored_sentiment:
+            st.caption(f"Sentiment: {sentiment_definitions['version']} · score -2 to +2 and independent mixed flag.")
+        else:
+            st.warning("Historical report with categorical sentiment. Select an ordinal-mixed-v1 report for the five-point score and mixed flag. Historical labels need fresh annotation for the new scale.")
     if st.session_state.get("notice"):
         st.success(st.session_state.pop("notice"))
     completed = sum(all(task in (row.get("reference") or {}) for task in TASKS) for row in report["results"])
@@ -168,14 +238,17 @@ def main():
                 st.caption("Application taxonomy captured in this benchmark; label only evidence about this book in the review.")
                 st.dataframe(pd.DataFrame([{key: tag[key] for key in ("name", "description")}
                                           for tag in report["taxonomy"]["definitions"] if tag["enabled"]]), hide_index=True)
-                st.json({task: report["taxonomy"][task] for task in ("sentiment", "pacing")})
+                if scored_sentiment:
+                    render_sentiment_definitions(sentiment_definitions)
+                    st.json({"pacing": report["taxonomy"]["pacing"]})
+                else:
+                    st.json({task: report["taxonomy"][task] for task in ("sentiment", "pacing")})
         with right:
             st.subheader("Your reference labels")
             reference = review.get("reference") or {}
             names = {tag["id"]: tag["name"] for tag in report["taxonomy"]["definitions"] if tag["enabled"]}
             history = report.get("human_evaluations", {}).get(selected_id, [])
             last = history[-1] if history else {}
-            scored_sentiment = is_scored_sentiment(report["taxonomy"]["sentiment"])
             if not scored_sentiment:
                 st.info("This report uses legacy sentiment labels. Run a new benchmark to use scores from -2 to +2 and the independent mixed flag.")
             with st.form(f"reference_{prefix}"):
@@ -184,18 +257,7 @@ def main():
                 tags_reviewed = st.checkbox("I have reviewed the tags (an empty selection means no supported tags)", value="tags" in reference)
                 choices = {}
                 if scored_sentiment:
-                    saved_sentiment = reference.get("sentiment") or {}
-                    score_options = [None, -2, -1, 0, 1, 2]
-                    score_names = {None: "Not labeled yet", -2: "-2 Strongly negative", -1: "-1 Negative",
-                                   0: "0 Neutral / balanced / indeterminate", 1: "+1 Positive", 2: "+2 Strongly positive"}
-                    score = st.selectbox("Sentiment score", score_options,
-                                         index=score_options.index(saved_sentiment.get("score")), format_func=score_names.get)
-                    mixed_options = [None, False, True]
-                    mixed = st.selectbox("Mixed sentiment", mixed_options,
-                                         index=mixed_options.index(saved_sentiment.get("mixed")),
-                                         format_func=lambda value: "Not labeled yet" if value is None else ("Yes" if value else "No"),
-                                         help="Both substantive praise and criticism. This can be true at any score; zero alone does not mean mixed.")
-                    choices["sentiment"] = {"score": score, "mixed": mixed}
+                    choices["sentiment"] = render_sentiment_form(sentiment_definitions, reference.get("sentiment") or {})
                 for task in (("pacing",) if scored_sentiment else ("sentiment", "pacing")):
                     options = ["Not labeled yet", *report["taxonomy"][task]]
                     choices[task] = st.selectbox(task.title(), options, index=options.index(reference[task]) if reference.get(task) in options else 0)
@@ -224,7 +286,8 @@ def main():
         st.subheader("Run Jev on this review")
         st.caption("Runs the existing tag, sentiment, and pacing code with the report's taxonomy. Three API calls; results are saved as an additional attempt.")
         model = st.text_input("Exact Jev model ID", value=report["model_requested"], key=f"model_{path}")
-        if st.button("Run Jev and save attempt", key="run_jev"):
+        if st.button("Run Jev and save attempt", key="run_jev", disabled=not scored_sentiment,
+                     help="Select a five-point sentiment report to run the current classifier."):
             try:
                 with st.spinner("Evaluating tags, sentiment, and pacing…"):
                     attempt = evaluation.run_jev(report, selected_id, model)

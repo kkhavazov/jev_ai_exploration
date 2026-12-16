@@ -69,6 +69,12 @@
 - The human form requires separate explicit choices for score and mixedness;
   neither zero nor false is preselected for an unlabeled review. Notebook charts
   show score and mixed-flag distributions separately. Neither is an accuracy metric.
+- The Streamlit file picker identifies the saved sentiment version. Show score
+  definitions, score predictions/probabilities in ordinal order, and the independent
+  mixed decision/probability separately. Its sentiment comparison table includes
+  joint and component accuracy, score macro-F1, mixed-positive precision/recall/F1,
+  and MAE with its valid sample count and coverage. Historical reports keep their
+  categorical form; disable current-classifier runs for those reports.
 
 ## Explore saved application runs
 
