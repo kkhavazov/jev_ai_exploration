@@ -7,20 +7,6 @@
     "threshold": null
   },
   {
-    "id": "a0196cf2d5b74938b73f84e1206dc9ab",
-    "enabled": true,
-    "name": "Hard Science Fiction",
-    "description": "Science fiction that emphasizes scientific accuracy, technical detail, and plausible extrapolation from established science. Scientific constraints and problem-solving play a central role.",
-    "threshold": null
-  },
-  {
-    "id": "b283d0e7f9164c55a8e20193bd647acf",
-    "enabled": true,
-    "name": "Soft Science Fiction",
-    "description": "Science fiction whose plot relies on technology or scientific mechanisms that the book leaves unexplained, hand-waves, or treats as possible despite established scientific constraints. Apply when the review explicitly describes this treatment or gives a concrete example of it. Social themes, character relationships, or philosophical questions alone do not qualify. A review omitting technical explanations is not evidence that the book omits them.",
-    "threshold": null
-  },
-  {
     "id": "c74e18a390624fdbb513ed0a86729fc4",
     "enabled": true,
     "name": "Time Travel",
@@ -245,13 +231,6 @@
     "threshold": null
   },
   {
-    "id": "33675c8d084e4dbda049500bbad76f15",
-    "enabled": true,
-    "name": "Cyberpunk Noir / Tech Noir",
-    "description": "Science fiction combining speculative technology with noir elements such as crime investigation, moral ambiguity, corruption, and fatalism. These elements shape the story; advanced technology or a dark atmosphere alone does not qualify.",
-    "threshold": null
-  },
-  {
     "id": "e569f222312744cd9f32019f1824d298",
     "enabled": true,
     "name": "Eco-Thriller",
@@ -322,13 +301,6 @@
     "threshold": null
   },
   {
-    "id": "ed2a78970cc3457a9393c4249a89727c",
-    "enabled": true,
-    "name": "Uplifted Animals",
-    "description": "Science fiction featuring nonhuman animals whose intelligence or communication has been deliberately enhanced to humanlike or greater levels. Their experiences or societal roles are significant; excludes naturally intelligent aliens and ordinary trained animals.",
-    "threshold": null
-  },
-  {
     "id": "59a0cf807f1f462c9ae77df526501c28",
     "enabled": true,
     "name": "Superhumans \u0026 Mutants",
@@ -347,13 +319,6 @@
     "enabled": true,
     "name": "Singularity",
     "description": "Science fiction exploring a technological transition in which rapidly advancing intelligence or self-improving systems radically transform civilization beyond ordinary human prediction or control. Advanced AI alone does not qualify without this transition or its consequences.",
-    "threshold": null
-  },
-  {
-    "id": "ff0d4a971e6f44d6a31e137875b799ea",
-    "enabled": true,
-    "name": "Mecha \u0026 Giant Robots",
-    "description": "Science fiction featuring large piloted mechanical suits or giant robots as central vehicles, weapons, or characters. Their use or societal impact must be significant; excludes ordinary-sized robots and small powered armor without a giant-machine focus.",
     "threshold": null
   },
   {
@@ -378,24 +343,10 @@
     "threshold": null
   },
   {
-    "id": "9e71f1aebc7d4f1d9a97789d54206363",
-    "enabled": true,
-    "name": "Mundane Science Fiction",
-    "description": "Science fiction grounded in plausible science and constrained technologies, generally focused on Earth or the nearby solar system and recognizable human problems. Excludes stories dependent on faster-than-light travel or time travel; an everyday tone alone does not qualify.",
-    "threshold": null
-  },
-  {
     "id": "28793f3bd1a447668be56a4d81b74bc4",
     "enabled": true,
     "name": "Social Science Fiction",
     "description": "Science fiction using speculative conditions to examine social structures, cultural practices, economics, politics, or collective behavior. These systems and their consequences are central; individual relationships alone do not qualify.",
-    "threshold": null
-  },
-  {
-    "id": "323c738690914369b2e7541cd7217732",
-    "enabled": true,
-    "name": "Urban scifi",
-    "description": "Science fiction in which city life, urban infrastructure, or the organization of a speculative metropolis significantly shapes the story. Includes technological changes to urban communities and spaces; a city serving only as a generic backdrop does not qualify.",
     "threshold": null
   }
 ]

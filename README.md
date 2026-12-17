@@ -1,5 +1,34 @@
 # jev_ai_exploration
 
+For a tags-only frequency and overlap pilot on 200 random development reviews
+of 30–500 words, run:
+
+```powershell
+.\.venv-notebook\Scripts\python.exe tag_overlap.py --output-dir data/tag_overlap/new_pilot
+```
+
+Use a new output directory for each run. Add `--dry-run` to save the sample
+without API calls. The default uses the current `tags_scifi.json` and Jev
+`jev-latest`. Results include `run.json`, `frequencies.csv`, and `pairs.csv`.
+Frequency uses valid outputs, including empty tag sets. Pair overlap reports
+both/either (Jaccard) and both directional conditional rates. See
+[the pilot protocol](Agent/benchmark.md#tag-frequency-and-overlap-pilot) for
+thresholds, sampling limitations, and taxonomy revision rules.
+
+To sample across the science-fiction candidate catalogue instead of the old
+three-book development split:
+
+```powershell
+.\.venv-notebook\Scripts\python.exe sample_candidate_reviews.py --output-dir data/tag_overlap/new_catalogue_sample
+.\.venv-notebook\Scripts\python.exe tag_overlap.py --sample data/tag_overlap/new_catalogue_sample/sample.json --output-dir data/tag_overlap/new_catalogue_run
+```
+
+The first command scans the full review archive and joins the exact edition IDs
+in `data/goodreads_books_scifi_candidates_ratio.jsonl`. It excludes the existing
+reserved test works, deduplicates, and selects 200 English reviews of 30–500
+words in a seeded random order. This is exploratory sampling across the candidate
+catalogue; its language screening does not count the entire English review pool.
+
 The active review archive is `data/goodreads_reviews_dedup.json` (approximately
 16.70 GB, JSON Lines). After changing the archive, rebuild the joined review
 collection before benchmarking:

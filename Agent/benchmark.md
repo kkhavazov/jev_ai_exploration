@@ -1,5 +1,64 @@
 # Benchmark protocol
 
+## Tag frequency and overlap pilot
+
+- For an explicitly requested catalogue-wide exploratory pilot, first run
+  `python sample_candidate_reviews.py --output-dir data/tag_overlap/NEW_SAMPLE`.
+  This joins exact edition `book_id` values in
+  `data/goodreads_books_scifi_candidates_ratio.jsonl` to the full
+  `data/goodreads_reviews_dedup.json` archive. It does not expand the catalogue
+  to other editions or restrict sampling to the old development works. Preserve
+  the two existing held-out works by reading the existing manifest and excluding
+  its `test` works. Label this sample exploratory, not held-out or a new split;
+  do not rewrite any existing split assignments.
+- Catalogue sampling checks all matching review IDs for conflicts, filters
+  lengths inclusively, then deduplicates normalized text before sampling.
+  Assign each surviving review a SHA-256 priority from the recorded seed and
+  review ID. Screen language in that random order until 200 English reviews
+  pass the existing language settings. This rejection-sampling procedure avoids
+  screening millions of texts and does not introduce a book quota. Record the
+  complete pre-language pool size and the actual language-screened count; the
+  full English pool size is unknown, not the screened or accepted count.
+- Save `sample.json`, `selected_reviews.jsonl`, and the SQLite audit/staging
+  database together. Record complete catalogue/archive hashes, exact edition
+  scope, held-out exclusions, archive and duplicate counts, language decisions,
+  titles, and sampled work counts. Run inference with
+  `python tag_overlap.py --sample data/tag_overlap/NEW_SAMPLE/sample.json --output-dir data/tag_overlap/NEW_RUN`.
+  The prepared sample must be complete, unique, and match the CLI sampling
+  settings. Use the same frozen application taxonomy/model when comparing
+  sample coverage; a change in prediction frequency alone is not model improvement.
+- Run `python tag_overlap.py --output-dir data/tag_overlap/NEW_RUN` for a
+  tags-only development pilot using the current application taxonomy. The
+  default is exactly 200 reviews sampled uniformly without replacement with
+  seed 42, after filtering to 30 through 500 whitespace-delimited words,
+  inclusive. Input defaults to `data/verified_work_reviews_dedup`. Reuse the
+  validated manifest and global deduplication from the benchmark loader; never
+  borrow held-out reviews or change work splits. Fail if too few reviews qualify.
+- Use `--dry-run` to save a selection without inference. Actual runs reuse
+  `analyze_tags`, the configured strict score threshold, and exact model
+  `jev-latest` unless explicitly overridden. One call per review, concurrency
+  one, no retries, timeout 60 seconds. Stop after three consecutive API failures;
+  retain failed attempts. New runs must use new output directories.
+- Save taxonomy definitions, source hashes, selected texts/IDs/word counts,
+  eligible/selected work counts, raw scores, statuses, service usage and model,
+  latency, and unavailable costs as null. Checkpoint after every result.
+- `frequencies.csv` uses valid predictions (including valid empty sets) as its
+  denominator. Below 1.5% is strict: with 200 valid results, flag counts 0, 1,
+  and 2, but not 3. Report failures and coverage separately.
+- `pairs.csv` reports all pairs, their supports and shared counts, Jaccard
+  overlap (both/either), and both conditional rates (both/A and both/B).
+  Flag Jaccard strictly above 70% as symmetric overlap; flag either conditional
+  rate strictly above 70% separately as possible nesting. Undefined rates stay
+  null. A rare child always occurring with its parent does not establish that
+  the two tags are interchangeable. Inspect shared review evidence and existing
+  inclusion/exclusion rules before tightening definitions.
+- Frequency and overlap describe this sample, not classification accuracy or
+  genre-wide prevalence. Record book concentration. Keep the run's taxonomy
+  frozen; save any subsequent folds/definition changes with a separate mapping
+  and version. Do not present recombined old predictions as fresh inference or
+  claim prompt improvements without a new evaluation. Never force a rare tag
+  into a semantically unrelated neighbor solely to reach a target tag count.
+
 ## Existing Jev application benchmark
 
 - Run `python benchmark_jev_ai.py` to reuse `analyze_tags`, `analyze_sentiment`,
