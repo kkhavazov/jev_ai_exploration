@@ -6,10 +6,53 @@ import unittest
 
 import pandas as pd
 
-from collect_reviews import collect_english_reviews, edition_map, work_split
+from collect_reviews import collect_english_reviews, edition_map, editions_for_books, work_split
 
 
 class CollectionTests(unittest.TestCase):
+    def test_entire_books_file_and_optional_edition_expansion(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            books, catalogue, archive = (root / name for name in ('books.jsonl', 'catalogue.jsonl', 'reviews.jsonl'))
+            def write(path, records):
+                path.write_text(''.join(json.dumps(row) + '\n' for row in records), encoding='utf-8')
+            write(books, [dict(book_id='1', work_id='10'), dict(book_id='3', work_id='20'),
+                          dict(book_id='4', work_id='30'), dict(book_id='1', work_id='10')])
+            write(catalogue, [dict(book_id='1', work_id='10'), dict(book_id='2', work_id='10'),
+                              dict(book_id='3', work_id='20'), dict(book_id='4', work_id='30'),
+                              dict(book_id='5', work_id='40')])
+            listed = editions_for_books(books)
+            self.assertEqual(set(listed.book_id), {'1', '3', '4'})
+            expanded = editions_for_books(books, editions_catalogue=catalogue)
+            self.assertEqual(set(expanded.book_id), {'1', '2', '3', '4'})
+            self.assertEqual(set(expanded.work_id), {'10', '20', '30'})
+            write(archive, [dict(review_id=f'r{book}', book_id=book,
+                                review_text=f'This review for edition {book} has enough English letters to pass the screen.')
+                            for book in ['1', '2', '3', '5']])
+            out = root / 'collection'
+            counts = collect_english_reviews(expanded, archive, out, detector=lambda text: ('en', 1.0)).set_index('work_id')
+            self.assertEqual(counts.loc['10', 'benchmark_english_reviews'], 2)
+            self.assertEqual(counts.loc['20', 'benchmark_english_reviews'], 1)
+            self.assertEqual(counts.loc['30', 'archive_matches'], 0)
+            self.assertNotIn('40', counts.index)
+            metadata = json.loads((out / 'run.json').read_text())
+            self.assertEqual(metadata['listed_work_count'], 3)
+            self.assertEqual(metadata['listed_edition_count'], 3)
+            self.assertEqual(metadata['edition_count'], 4)
+            self.assertEqual(metadata['books_source']['path'], str(books.resolve()))
+            write(catalogue, [dict(book_id='1', work_id='20'), dict(book_id='2', work_id='10'),
+                              dict(book_id='4', work_id='30')])
+            with self.assertRaisesRegex(ValueError, 'multiple work_ids'):
+                editions_for_books(books, editions_catalogue=catalogue)
+
+    def test_books_file_rejects_missing_or_invalid_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'books.jsonl'
+            for record in [dict(book_id='1'), dict(book_id='1', work_id=''), ['not an object']]:
+                source.write_text(json.dumps(record) + '\n', encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    editions_for_books(source)
+
     def test_join_dedup_language_counts_and_work_grouping(self):
         editions = pd.DataFrame({'book_id': ['1', '2', '3', '4'], 'work_id': ['10', '10', '20', '30']})
         def row(review_id, book, text):

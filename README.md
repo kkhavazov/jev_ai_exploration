@@ -29,24 +29,38 @@ reserved test works, deduplicates, and selects 200 English reviews of 30–500
 words in a seeded random order. This is exploratory sampling across the candidate
 catalogue; its language screening does not count the entire English review pool.
 
-The active review archive is `data/goodreads_reviews_dedup.json` (approximately
-16.70 GB, JSON Lines). After changing the archive, rebuild the joined review
-collection before benchmarking:
-
-1. In `explore.ipynb`, run the configuration cell under **Collect English reviews
-   by work across editions**. It reuses `data/verified_editions_v2.csv` for the
-   existing 16 works and sets `COLLECTION_DIR` to
-   `data/verified_work_reviews_dedup`.
-2. Run the next collection cell, then the cell under **Work-grouped benchmark
-   splits**. Collection scans the full replacement archive. Check the resulting
-   `work_counts.csv` and split counts; availability is not known until it finishes.
-   Catalogue exploration and edition extraction need no rerun for the same works.
-3. Run the benchmark with the new collection, once for each nonempty split:
+To create a complete review collection for every book in a JSONL catalogue:
 
 ```powershell
-python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split train --reviews-per-book 10
-python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split dev --reviews-per-book 10
-python benchmark_jev_ai.py --data-dir data/verified_work_reviews_dedup --split test --reviews-per-book 10
+python collect_reviews.py --books-file data/goodreads_books_scifi_candidates_ratio.jsonl --editions-catalogue data/goodreads_books.json --output-dir data/scifi_catalogue_work_reviews
+```
+
+Every `work_id` in `--books-file` is included. The optional
+`--editions-catalogue` expands those works to their other editions; omit it to
+collect only edition IDs present in the input file. Goodreads `book_id`
+identifies an edition, while `work_id` identifies the shared book. The default
+review archive is `data/goodreads_reviews_dedup.json`; use `--archive` to change it.
+
+The notebook provides the same workflow under **Collect English reviews for
+every book in a catalogue**. Set `BOOKS_FILE`, optionally `EDITIONS_SOURCE`, and
+a new `COLLECTION_DIR`, then run the collection and split-availability cells.
+It no longer uses a hard-coded list of 16 works or a cached selected-edition CSV.
+
+Collection scans the full archive, screens English, and deduplicates all
+matching reviews. There is no 200-review cap or 30–500-word filter at this stage.
+Outputs include the combined `english_reviews.jsonl` with original edition and
+work IDs, `work_counts.csv` (including books with no reviews), the edition/split
+manifest, audits, SQLite staging database, and source/settings metadata. All
+editions of a book keep the same split. Existing output directories are refused
+by the CLI; the notebook reuses completed output only after checking provenance.
+
+After collection finishes, inspect actual review availability and use the new
+directory when running benchmarks:
+
+```powershell
+python benchmark_jev_ai.py --data-dir data/scifi_catalogue_work_reviews --split train --reviews-per-book 10
+python benchmark_jev_ai.py --data-dir data/scifi_catalogue_work_reviews --split dev --reviews-per-book 10
+python benchmark_jev_ai.py --data-dir data/scifi_catalogue_work_reviews --split test --reviews-per-book 10
 ```
 
 Then rerun `results_analysis.ipynb`, selecting only the new reports in `RUN_FILES`

@@ -1,5 +1,6 @@
-"""Join a selected editions table to a JSONL review archive using bounded memory."""
+"""Collect reviews for every book in a JSONL catalogue, grouped by work."""
 
+import argparse
 from collections import Counter
 import hashlib
 from importlib.metadata import version
@@ -11,26 +12,58 @@ import sqlite3
 import pandas as pd
 
 
-def find_editions(catalogue, work_ids):
-    """Retain only edition IDs for the explicitly selected works."""
+def find_editions(catalogue, work_ids=None):
+    """Read all catalogue editions, or restrict to explicitly supplied works."""
     catalogue = Path(catalogue).resolve(strict=True)
-    work_ids = {str(work) for work in work_ids}
+    work_ids = {str(work) for work in work_ids} if work_ids is not None else None
     rows = []
-    with catalogue.open(encoding='utf-8') as source:
+    with catalogue.open(encoding='utf-8-sig') as source:
         for line_number, line in enumerate(source, 1):
             record = json.loads(line)
-            if str(record.get('work_id', '')) in work_ids:
+            if not isinstance(record, dict):
+                raise ValueError(f'Expected a catalogue object in {catalogue} on line {line_number}.')
+            if work_ids is None or str(record.get('work_id', '')) in work_ids:
+                if not all(key in record for key in ('book_id', 'work_id')):
+                    raise ValueError(f'Missing book_id/work_id in {catalogue} on line {line_number}.')
                 rows.append({column: record[column] for column in ['book_id', 'work_id']})
             if line_number % 500000 == 0:
                 print(f'Catalogue: scanned {line_number:,} records; found {len(rows):,} editions.', flush=True)
     if not rows:
         raise ValueError(f'No selected works found in {catalogue}')
     editions = edition_map(pd.DataFrame(rows))
-    missing = work_ids - set(editions.work_id)
+    missing = work_ids - set(editions.work_id) if work_ids is not None else set()
     if missing:
         raise ValueError(f'Works absent from catalogue: {sorted(missing)}')
     editions.attrs['source'] = str(catalogue)
     return editions
+
+
+def source_snapshot(path):
+    path = Path(path).resolve(strict=True)
+    stat = path.stat()
+    return {'path': str(path), 'bytes': stat.st_size, 'mtime_ns': stat.st_mtime_ns}
+
+
+def editions_for_books(books_file, *, editions_catalogue=None):
+    """Use every work in books_file; optionally include its other catalogue editions.
+
+    Goodreads book_id identifies an edition. work_id groups editions of a book.
+    With no expansion catalogue, collect the edition IDs present in books_file.
+    """
+    listed = find_editions(books_file)
+    mapping = listed
+    if editions_catalogue is not None:
+        expanded = find_editions(editions_catalogue, set(listed.work_id))
+        # Preserve listed editions even if absent from the expansion catalogue.
+        mapping = edition_map(pd.concat([listed, expanded], ignore_index=True))
+    mapping.attrs.update(
+        source=str(Path(editions_catalogue or books_file).resolve()),
+        books_source=source_snapshot(books_file),
+        editions_catalogue=source_snapshot(editions_catalogue) if editions_catalogue else None,
+        collection_scope='all works in books file; expanded editions' if editions_catalogue else 'all edition IDs in books file',
+        listed_edition_count=len(listed), listed_work_count=int(listed.work_id.nunique()),
+    )
+    return mapping
 
 
 def edition_map(editions):
@@ -103,6 +136,11 @@ def collect_english_reviews(editions, archive, output_dir, *, seed=42,
         'min_letters': min_letters, 'max_archive_rows': max_archive_rows,
         'edition_count': len(mapping), 'work_count': mapping.work_id.nunique(),
         'editions_source': editions.attrs.get('source'),
+        'books_source': editions.attrs.get('books_source'),
+        'editions_catalogue': editions.attrs.get('editions_catalogue'),
+        'collection_scope': editions.attrs.get('collection_scope', 'supplied editions table'),
+        'listed_edition_count': editions.attrs.get('listed_edition_count'),
+        'listed_work_count': editions.attrs.get('listed_work_count'),
         'deduplication': 'review_id conflicts excluded; casefolded whitespace-normalized text deduplicated globally',
     }
     def save_metadata():
@@ -157,7 +195,7 @@ def collect_english_reviews(editions, archive, output_dir, *, seed=42,
         with (output / 'english_reviews.jsonl').open('w', encoding='utf-8') as destination, \
              (output / 'review_audit.jsonl').open('w', encoding='utf-8') as audit:
             cursor = db.execute('SELECT review_id,book_id,work_id,payload,conflict FROM reviews ORDER BY rowid')
-            for review_id, book_id, work_id, payload, conflict in cursor:
+            for processed, (review_id, book_id, work_id, payload, conflict) in enumerate(cursor, 1):
                 row = json.loads(payload)
                 text = row.get('review_text')
                 language = score = text_hash = duplicate_of = error = None
@@ -195,6 +233,9 @@ def collect_english_reviews(editions, archive, output_dir, *, seed=42,
                     row.update(review_id=review_id, book_id=book_id, work_id=work_id, text=text,
                                split=split_by_work[work_id], language=language, language_score=score)
                     destination.write(json.dumps(row, ensure_ascii=False) + '\n')
+                if processed % 5000 == 0:
+                    db.commit()
+                    print(f'Language screening: processed {processed:,} matched review IDs.', flush=True)
         db.commit()
         counts = mapping.groupby('work_id').size().rename('edition_count').to_frame()
         counts['split'] = counts.index.map(split_by_work)
@@ -220,3 +261,26 @@ def collect_english_reviews(editions, archive, output_dir, *, seed=42,
         raise
     finally:
         db.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--books-file', type=Path, default=Path('data/goodreads_books_scifi_candidates_ratio.jsonl'))
+    parser.add_argument('--archive', type=Path, default=Path('data/goodreads_reviews_dedup.json'))
+    parser.add_argument('--editions-catalogue', type=Path,
+                        help='Also collect other editions of every listed work from this full catalogue.')
+    parser.add_argument('--output-dir', type=Path, required=True, help='New collection directory; existing output is refused.')
+    parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--max-archive-rows', type=int, help='Limited smoke check only; omit for full collection.')
+    args = parser.parse_args()
+    if args.output_dir.exists():
+        parser.error('Output directory already exists; choose a new directory.')
+    editions = editions_for_books(args.books_file, editions_catalogue=args.editions_catalogue)
+    print(f'Collecting {editions.work_id.nunique():,} works across {len(editions):,} editions.', flush=True)
+    counts = collect_english_reviews(editions, args.archive, args.output_dir,
+                                    seed=args.seed, max_archive_rows=args.max_archive_rows)
+    print(f"Exported {int(counts.benchmark_english_reviews.sum()):,} English reviews to {args.output_dir}.")
+
+
+if __name__ == '__main__':
+    main()

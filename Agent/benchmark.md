@@ -1,16 +1,46 @@
 # Benchmark protocol
 
+## Select inputs and report scope
+
+- Use the catalogue, review archive, or completed collection selected by the
+  user. Script defaults are implementation defaults, not evidence that a
+  dataset is appropriate for the task. Pass explicit input paths when needed;
+  never silently fall back to an older or narrower collection.
+- Distinguish full collection, exploratory sampling, and classifier evaluation.
+  Full collection covers every listed work with the requested edition scope;
+  pilot sample-size and word-count limits apply only to the pilot. Exploratory
+  frequency analysis need not use the old development subset; use the requested
+  scope while preserving applicable held-out reservations. Classifier tuning
+  and evaluation follow the development/test rules below.
+- Before inference, report the actual source paths, known eligible review and
+  distinct-work counts, selected review/work counts, sampling method and seed,
+  word/language filters, and split restrictions or held-out exclusions. Mark
+  counts not measured as unknown; random-order English screening does not
+  establish the entire English pool size. Report book concentration so a narrow
+  sample is not presented as representative of the whole catalogue.
+- Resolve held-out works from the manifest applicable to the selected dataset,
+  not a fixed work count or a historical default path. Exclude all its `test`
+  works from exploratory tuning and preserve existing reservations and split
+  assignments. Check recorded prior exploratory exposure before describing
+  any later evaluation as unbiased held-out testing.
+- Filtered candidate catalogues can contain other genres. Disclose known
+  mixed-genre content and limited review evidence when interpreting tag
+  frequencies; these measurements are not verified book-genre prevalence.
+
 ## Tag frequency and overlap pilot
 
 - For an explicitly requested catalogue-wide exploratory pilot, first run
   `python sample_candidate_reviews.py --output-dir data/tag_overlap/NEW_SAMPLE`.
-  This joins exact edition `book_id` values in
+  Its defaults join exact edition `book_id` values in
   `data/goodreads_books_scifi_candidates_ratio.jsonl` to the full
   `data/goodreads_reviews_dedup.json` archive. It does not expand the catalogue
-  to other editions or restrict sampling to the old development works. Preserve
-  the two existing held-out works by reading the existing manifest and excluding
-  its `test` works. Label this sample exploratory, not held-out or a new split;
-  do not rewrite any existing split assignments.
+  to other editions or restrict sampling to the old development works. Set
+  `--catalogue` and `--archive` to the requested sources and
+  `--held-out-manifest` to the applicable manifest. Its implementation default
+  manifest is `data/verified_work_reviews_dedup/editions_manifest.csv`; do not
+  assume that historical manifest covers a newer collection's reserved works.
+  Exclude all applicable `test` works. Label this sample exploratory, not
+  held-out or a new split; do not rewrite existing split assignments.
 - Catalogue sampling checks all matching review IDs for conflicts, filters
   lengths inclusively, then deduplicates normalized text before sampling.
   Assign each surviving review a SHA-256 priority from the recorded seed and
@@ -31,7 +61,9 @@
   tags-only development pilot using the current application taxonomy. The
   default is exactly 200 reviews sampled uniformly without replacement with
   seed 42, after filtering to 30 through 500 whitespace-delimited words,
-  inclusive. Input defaults to `data/verified_work_reviews_dedup`. Reuse the
+  inclusive. The implementation defaults to the historical collection
+  `data/verified_work_reviews_dedup`; pass `--data-dir` for the user's selected
+  completed collection, or `--sample` for a prepared exploratory sample. Reuse the
   validated manifest and global deduplication from the benchmark loader; never
   borrow held-out reviews or change work splits. Fail if too few reviews qualify.
 - Use `--dry-run` to save a selection without inference. Actual runs reuse
@@ -66,7 +98,9 @@
   `tags_scifi.json`, including its genre/subgenre labels; do not substitute the
   starter taxonomy. Pacing reuses the starter definitions. Sentiment uses the versioned five-point
   scale and independent mixed flag in `sentiment_schema.py`.
-- Default input is `data/verified_work_reviews`, default split is `dev`, and the
+- The implementation default input is the historical collection
+  `data/verified_work_reviews`; pass `--data-dir` explicitly for the user's
+  selected completed collection. The default split is `dev`, and the
   default sample is up to 10 reviews per book (`work_id`, across editions).
   `--reviews-per-book N` changes this cap. Sample each work independently using
   the recorded seed and work ID, sorting review IDs first; adding another work
@@ -188,16 +222,30 @@
 - Deduplicate reviews before splitting. Join the review archive to the selected `editions` table on `book_id`, validating that each edition maps to one nonempty `work_id`. Group splits by `work_id`, not edition `book_id`, so all editions and reviews of a work stay in one split. Use a recorded seed and save the edition-to-work-to-split manifest. Train an optional TF-IDF plus one-versus-rest logistic regression baseline on the training set. Tune prompts, thresholds, or classifier settings on development data. Freeze the taxonomy and settings before scoring the held-out test set.
 - Keep human labels separate from model inputs. Pass the same review text to all methods. Reserve synthetic examples for smoke tests.
 
-## Collect reviews from editions
+## Collect reviews for an entire book catalogue
 
-- The active notebook input is `data/goodreads_reviews_dedup.json`. Reuse the
-  selected edition mapping when only the review archive changes, but collect to
-  a new directory (`data/verified_work_reviews_dedup` for this migration). Rerun
-  collection and inspect actual availability before benchmarking the new data.
-  Preserve old run metadata, benchmarks, and backups with their original source
-  paths. Never relabel old results as having used the replacement archive.
+- The active notebook uses every work in `BOOKS_FILE` (default
+  `data/goodreads_books_scifi_candidates_ratio.jsonl`) instead of a fixed list
+  of 16 IDs. `editions_for_books` reads and validates the whole JSONL catalogue.
+  An optional `editions_catalogue` expands every listed work to other editions;
+  without it, use only edition IDs present in the supplied file. The notebook
+  sets `EDITIONS_SOURCE` to `data/goodreads_books.json` for expansion; `None`
+  selects listed editions only. Preserve both the original `book_id` (edition)
+  and `work_id` (book) in review exports, and group/split by work.
+- Run `python collect_reviews.py --books-file data/goodreads_books_scifi_candidates_ratio.jsonl --editions-catalogue data/goodreads_books.json --output-dir data/scifi_catalogue_work_reviews`.
+  The archive defaults to `data/goodreads_reviews_dedup.json`; `--archive`
+  overrides it. No sample size or pilot word limits apply to full collection.
+  `--max-archive-rows` is solely a smoke-check limit, recorded as such.
+- Save book-source and expansion-catalogue path/size/mtime, listed edition/work
+  counts, expansion scope, and actual joined-review counts. Refuse existing CLI
+  output directories. Notebook reuse requires completed full scans, matching
+  source snapshots, archive, mapping, and collection settings. Use a new
+  directory when inputs/settings change; preserve previous data and provenance.
+- Existing stable work split assignments remain unchanged with the same seed
+  and fractions. Newly assigned test works already inspected in an exploratory
+  taxonomy pilot are not unbiased held-out evaluation data; report prior exposure.
 
-- `collect_reviews.py` accepts the selected `editions` DataFrame and streams the JSONL review archive. Do not substitute edition counts (including the previously discussed 28 and 67) or catalogue `ratings_count`/`text_reviews_count` for actual joined review availability. Report edition counts, matched archive rows, English review IDs, and deduplicated benchmark reviews separately by `work_id`, including works with zero matches. A full scan establishes availability only within the supplied archive.
+- `collect_english_reviews` still accepts an `editions` DataFrame for existing callers and streams the JSONL review archive. Do not substitute edition counts or catalogue `ratings_count`/`text_reviews_count` for actual joined review availability. Report edition counts, matched archive rows, English review IDs, and deduplicated benchmark reviews separately by `work_id`, including works with zero matches. A full scan establishes availability only within the supplied archive.
 - Determine review language from review text, not the edition's `language_code`. The initial collection setting uses local `langdetect==1.0.9`, seed 42, minimum 20 alphabetic characters, and top-language score at least 0.9. These are explicit screening settings, not validated accuracy guarantees or calibrated probabilities. Inspect a sample manually; record changes. Low-confidence/short text, empty text, invalid text, and detector errors remain separate in the audit. No taxonomy labels are assigned during collection.
 - Collapse repeated identical review IDs; flag and exclude conflicting IDs. Deduplicate casefolded, whitespace-normalized English review text globally before export, keeping the first eligible archive record and recording subsequent duplicate IDs in the audit. This does not detect near-duplicates. Preserve original text and IDs in exported records.
 - Default split allocation is a stable SHA-256 hash of `seed:work_id`, with approximate train/dev/test fractions of 80/10/10. Fractions are configurable and are not stratified; small collections may have empty splits. Inspect per-work review support before freezing the manifest. Every selected edition receives its work's split, even with no eligible reviews. Never change assignments after held-out evaluation begins.
